@@ -15,27 +15,7 @@ A Qt6 desktop app that converts receipt photos into compact, named PDFs for your
 
 ## Screenshot
 
-```
-┌──────────────────────────────────────────────────────────────┐
-│  Receipt Scanner → PDF                                       │
-├──────────────────┬───────────────────────────────────────────┤
-│  📷 Drop zone    │  Configuration                           │
-│  [Add Files]      │  PDF mode:  (·) Individual  ( ) Combined│
-│  [Add Folder]      │  Color mode: [Grayscale         ▾]    │
-│  [Clear]           │  OCR engine: [Tesseract          ▾]    │
-│                   │  API key:   [•••••••••••••]              │
-│  🖼️ receipt1.jpg │  DPI:       [200    ]                   │
-│  🖼️ receipt2.jpg │  Quality:   ────●──── 50                │
-│  🖼️ receipt3.png │  Filename:  [{date}_{vendor}_{total}  ] │
-│                   │  Output:    [./output/        ] [Browse] │
-│  3 image(s)       │                                          │
-│                   │  [▶ Start Conversion]  [Cancel]           │
-│                   │  [===============>           ] 60%       │
-│                   │  Log: ✓ receipt1.jpg → 2024-08-15...      │
-│                   │  Results:                                 │
-│                   │  📄 2024-08-15_Edeka_42.37EUR.pdf (128KB)│
-└──────────────────┴───────────────────────────────────────────┘
-```
+![Receipt Scanner UI](docs/screenshot.png)
 
 ## Requirements
 
