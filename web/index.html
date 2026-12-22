@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Receipt Scanner → PDF</title>
+    <link rel="stylesheet" href="styles.css" />
+    <!-- Client-side OCR, PDF generation, and ZIP bundling (no server needed) -->
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" defer></script>
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <header class="app-header">
+      <div>
+        <h1>Receipt Scanner → PDF</h1>
+        <p class="subtitle">
+          100% browser-based — your receipts never leave your device.
+        </p>
+      </div>
+    </header>
+
+    <main class="layout">
+      <!-- Left panel: Drop zone & file queue -->
+      <section class="panel panel-left">
+        <div id="dropZone" class="drop-zone" tabindex="0" role="button" aria-label="Drop receipt images or click to select">
+          <div class="drop-zone-icon" aria-hidden="true">🧾</div>
+          <p class="drop-zone-title">Drop receipt images here</p>
+          <p class="drop-zone-hint">JPG, PNG, WEBP, BMP, TIFF — or click to browse</p>
+          <input id="fileInput" type="file" accept="image/*" multiple hidden />
+        </div>
+
+        <div class="queue-header">
+          <span id="fileCount">0 files selected</span>
+          <button id="clearBtn" type="button" class="btn btn-ghost btn-sm" disabled>Clear</button>
+        </div>
+
+        <ul id="fileList" class="file-list" aria-live="polite"></ul>
+
+        <div id="resultsSection" class="results-section hidden">
+          <div class="results-header">
+            <h2>Generated PDFs</h2>
+            <button id="downloadAllBtn" type="button" class="btn btn-secondary btn-sm">Download All</button>
+          </div>
+          <ul id="resultsList" class="results-list"></ul>
+        </div>
+      </section>
+
+      <!-- Right panel: Settings & action -->
+      <aside class="panel panel-right">
+        <h2>Settings</h2>
+
+        <label class="field">
+          <span>PDF mode</span>
+          <select id="pdfMode">
+            <option value="individual" selected>Individual (one PDF per receipt)</option>
+            <option value="combined">Combined (single multi-page PDF)</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>Color mode</span>
+          <select id="colorMode">
+            <option value="color">Color</option>
+            <option value="grayscale" selected>Grayscale</option>
+            <option value="black_and_white">Black &amp; White</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>OCR engine</span>
+          <select id="ocrEngine">
+            <option value="tesseract" selected>Tesseract.js (in-browser, deu+eng)</option>
+            <option value="none">None (skip OCR)</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>Target DPI <strong id="dpiValue">200</strong></span>
+          <input id="dpi" type="range" min="72" max="600" step="10" value="200" />
+        </label>
+
+        <label class="field">
+          <span>JPEG quality <strong id="qualityValue">50</strong>%</span>
+          <input id="jpegQuality" type="range" min="10" max="100" step="5" value="50" />
+        </label>
+
+        <label class="field">
+          <span>Filename pattern</span>
+          <input id="filenamePattern" type="text" value="{date}_{vendor}_{total}" />
+          <small class="hint">Placeholders: <code>{date}</code>, <code>{vendor}</code>, <code>{total}</code></small>
+        </label>
+
+        <button id="startBtn" type="button" class="btn btn-primary" disabled>
+          ▶ Start Conversion
+        </button>
+
+        <div id="progressWrap" class="progress-wrap hidden" aria-live="polite">
+          <div class="progress-track">
+            <div id="progressBar" class="progress-bar" style="width: 0%"></div>
+          </div>
+          <p id="statusText" class="status-text">Ready</p>
+        </div>
+      </aside>
+    </main>
+  </body>
+</html>
