@@ -298,6 +298,17 @@ body {
   background: var(--accent-hover);
 }
 
+.btn-danger {
+  width: 100%;
+  background: #dc2626;
+  color: #fff;
+  margin-top: 8px;
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: #b91c1c;
+}
+
 .btn-secondary {
   background: var(--accent-soft);
   color: var(--accent);

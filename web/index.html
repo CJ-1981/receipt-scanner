@@ -11,13 +11,13 @@
     <link rel="icon" type="image/svg+xml" href="icon.svg" />
     <link rel="apple-touch-icon" href="icon.svg" />
     <link rel="manifest" href="manifest.webmanifest" />
-    <link rel="stylesheet" href="styles.css?v=10" />
+    <link rel="stylesheet" href="styles.css?v=11" />
     <!-- Client-side OCR, PDF generation, and ZIP bundling (no server needed) -->
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" defer></script>
     <script src="parser.js?v=2" defer></script>
-    <script src="app.js?v=22" defer></script>
+    <script src="app.js?v=23" defer></script>
   </head>
   <body>
     <header class="app-header">
@@ -117,6 +117,10 @@
 
         <button id="startBtn" type="button" class="btn btn-primary" disabled title="Convert to PDF (⌘/Ctrl + Enter)" aria-keyshortcuts="Meta+Enter Control+Enter">
           Convert to PDF
+        </button>
+
+        <button id="abortBtn" type="button" class="btn btn-danger hidden">
+          Abort Conversion
         </button>
 
         <div id="progressWrap" class="progress-wrap hidden" aria-live="polite">

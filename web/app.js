@@ -15,6 +15,7 @@
   const fileCount = document.getElementById("fileCount");
   const clearBtn = document.getElementById("clearBtn");
   const startBtn = document.getElementById("startBtn");
+  const abortBtn = document.getElementById("abortBtn");
   const pdfModeEl = document.getElementById("pdfMode");
   const colorModeEl = document.getElementById("colorMode");
   const ocrEngineEl = document.getElementById("ocrEngine");
@@ -65,6 +66,7 @@
   /** @type {{ filename: string, bytes: Uint8Array, error?: string }[]} */
   let generatedOutputs = [];
   let isProcessing = false;
+  let abortRequested = false;
 
   // ── Settings persistence ───────────────────────────────────────────
 
@@ -465,6 +467,10 @@
   async function runConversion() {
     if (isProcessing || queuedFiles.length === 0) return;
     isProcessing = true;
+    abortRequested = false;
+    abortBtn.classList.remove("hidden");
+    abortBtn.disabled = false;
+    abortBtn.textContent = "Abort Conversion";
     generatedOutputs = [];
     renderResults();
     renderQueue();
@@ -483,6 +489,7 @@
       const combinedItems = [];
 
       for (let i = 0; i < total; i++) {
+        if (abortRequested) break;
         const file = queuedFiles[i];
         const basePct = 10 + (i / total) * 80;
         setProgress(basePct, `Processing ${i + 1}/${total}: ${file.name}`);
@@ -542,17 +549,22 @@
         }
       }
 
-      if (config.pdfMode === "combined" && combinedItems.length > 0) {
-        setProgress(95, "Building combined PDF...");
-        const pdfBytes = await buildPdf(combinedItems, config.dpi);
-        generatedOutputs.push({
-          filename: `receipts_${todayISO()}.pdf`,
-          bytes: pdfBytes,
-        });
-      }
+      if (abortRequested) {
+        setProgress(0, `Conversion aborted (${generatedOutputs.filter((o) => !o.error).length} PDF(s) ready).`);
+        renderResults();
+      } else {
+        if (config.pdfMode === "combined" && combinedItems.length > 0) {
+          setProgress(95, "Building combined PDF...");
+          const pdfBytes = await buildPdf(combinedItems, config.dpi);
+          generatedOutputs.push({
+            filename: `receipts_${todayISO()}.pdf`,
+            bytes: pdfBytes,
+          });
+        }
 
-      setProgress(100, `Done — generated ${generatedOutputs.filter((o) => !o.error).length} PDF(s).`);
-      renderResults();
+        setProgress(100, `Done — generated ${generatedOutputs.filter((o) => !o.error).length} PDF(s).`);
+        renderResults();
+      }
     } catch (err) {
       setProgress(0, `Error: ${err instanceof Error ? err.message : String(err)}`);
     } finally {
@@ -560,6 +572,8 @@
         await worker.terminate();
       }
       isProcessing = false;
+      abortRequested = false;
+      abortBtn.classList.add("hidden");
       renderQueue();
     }
   }
@@ -642,6 +656,11 @@
   });
 
   startBtn.addEventListener("click", runConversion);
+  abortBtn.addEventListener("click", () => {
+    abortRequested = true;
+    abortBtn.disabled = true;
+    abortBtn.textContent = "Aborting...";
+  });
 
   downloadAllBtn.addEventListener("click", async () => {
     const valid = generatedOutputs.filter((o) => !o.error);
