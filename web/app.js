@@ -135,7 +135,42 @@
 
   // ── Image loading & compression ────────────────────────────────────
 
-  function loadImageFromFile(file) {
+  function _isHeicFile(file) {
+    const t = (file.type || "").toLowerCase();
+    const n = (file.name || "").toLowerCase();
+    return t === "image/heic" || t === "image/heif" || n.endsWith(".heic") || n.endsWith(".heif");
+  }
+
+  let _heicLoader = null;
+  function _ensureHeic2Any() {
+    if (window.heic2any) return Promise.resolve(window.heic2any);
+    if (_heicLoader) return _heicLoader;
+    _heicLoader = new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = "https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js";
+      s.onload = () => resolve(window.heic2any);
+      s.onerror = () => reject(new Error("Could not load HEIC decoder."));
+      document.head.appendChild(s);
+    });
+    return _heicLoader;
+  }
+
+  async function _normalizeImageFile(file) {
+    if (!_isHeicFile(file)) return file;
+    // Try native decode first (Safari/iOS); fall back to heic2any on Chrome/Firefox
+    try {
+      await _loadImageRaw(file);
+      return file;
+    } catch {
+      const heic2any = await _ensureHeic2Any();
+      const out = await heic2any({ blob: file, toType: "image/jpeg", quality: 0.9 });
+      const blob = Array.isArray(out) ? out[0] : out;
+      const newName = file.name.replace(/\.(heic|heif)$/i, ".jpg");
+      return new File([blob], newName, { type: "image/jpeg" });
+    }
+  }
+
+  function _loadImageRaw(file) {
     return new Promise((resolve, reject) => {
       const url = URL.createObjectURL(file);
       const img = new Image();
@@ -149,6 +184,10 @@
       };
       img.src = url;
     });
+  }
+
+  function loadImageFromFile(file) {
+    return _loadImageRaw(file);
   }
 
   const MAX_CANVAS_DIM = 2400;
@@ -425,9 +464,29 @@
     statusText.textContent = text;
   }
 
+  const IMAGE_EXT_RE = /\.(jpe?g|png|webp|bmp|tiff?|heic|heif)$/i;
+
   async function addFiles(fileListObj) {
-    const incoming = Array.from(fileListObj).filter((f) => f.type.startsWith("image/"));
+    const raw = Array.from(fileListObj).filter(
+      (f) => f.type.startsWith("image/") || IMAGE_EXT_RE.test(f.name)
+    );
+    if (raw.length === 0) return;
+
+    const incoming = [];
+    for (const f of raw) {
+      if (_isHeicFile(f)) {
+        setProgress(0, `Converting HEIC: ${f.name}...`);
+        try {
+          incoming.push(await _normalizeImageFile(f));
+        } catch (err) {
+          setProgress(0, `HEIC error (${f.name}): ${err instanceof Error ? err.message : String(err)}`);
+        }
+      } else {
+        incoming.push(f);
+      }
+    }
     if (incoming.length === 0) return;
+
     queuedFiles.push(...incoming);
     renderQueue();
 
