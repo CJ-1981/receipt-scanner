@@ -440,8 +440,24 @@
       } else {
         const meta = document.createElement("div");
         meta.className = "file-meta";
-        meta.innerHTML = `<span class="file-name"></span><span class="file-sub">${formatBytes(out.bytes.byteLength)}</span>`;
-        meta.querySelector(".file-name").textContent = out.filename;
+
+        const input = document.createElement("input");
+        input.type = "text";
+        input.className = "result-name-input";
+        input.value = out.filename;
+        input.setAttribute("aria-label", "Rename PDF filename");
+        input.addEventListener("change", () => {
+          let next = input.value.trim().replace(/[<>:"/\\|?*]/g, "_");
+          if (!next) next = out.filename;
+          if (!/\.pdf$/i.test(next)) next += ".pdf";
+          out.filename = next;
+          input.value = next;
+        });
+
+        const sub = document.createElement("span");
+        sub.className = "file-sub";
+        sub.textContent = formatBytes(out.bytes.byteLength);
+        meta.append(input, sub);
 
         const btn = document.createElement("button");
         btn.type = "button";
