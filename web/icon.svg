@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#3b82f6"/>
+      <stop offset="100%" stop-color="#1d4ed8"/>
+    </linearGradient>
+    <filter id="shadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#0f172a" flood-opacity="0.28"/>
+    </filter>
+  </defs>
+  <!-- App icon background (iOS masks corners automatically) -->
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <!-- Stylized receipt sheet with zigzag bottom edge -->
+  <path
+    d="M156 108 H356 A18 18 0 0 1 374 126 V392 L344 374 L314 392 L284 374 L256 392 L228 374 L198 392 L168 374 L138 392 V126 A18 18 0 0 1 156 108 Z"
+    fill="#ffffff"
+    filter="url(#shadow)"
+  />
+  <!-- Receipt text lines -->
+  <rect x="184" y="156" width="144" height="18" rx="9" fill="#1e293b"/>
+  <rect x="184" y="198" width="108" height="14" rx="7" fill="#94a3b8"/>
+  <rect x="184" y="232" width="144" height="14" rx="7" fill="#94a3b8"/>
+  <rect x="184" y="266" width="92" height="14" rx="7" fill="#94a3b8"/>
+  <!-- Total highlight bar -->
+  <rect x="184" y="314" width="144" height="22" rx="11" fill="#2563eb"/>
+</svg>
