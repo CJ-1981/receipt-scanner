@@ -217,9 +217,8 @@
     bgFull.width = 0; bgFull.height = 0;
   }
 
-  function _drawCroppedRotated(img, crop, maxDim = MAX_CANVAS_DIM) {
+  function _drawCroppedRotated(img, crop, maxDim = MAX_CANVAS_DIM, bgFill = "#ffffff") {
     const angleDeg = crop?.angle || 0;
-    const { sx, sy, sw, sh } = _getSourceRect(img, crop);
 
     // First draw rotated full image if angle != 0, then crop
     let srcCanvas = img;
@@ -238,7 +237,7 @@
       tempRot.width = fitRot.width;
       tempRot.height = fitRot.height;
       const rCtx = tempRot.getContext("2d");
-      rCtx.fillStyle = "#ffffff";
+      rCtx.fillStyle = bgFill;
       rCtx.fillRect(0, 0, fitRot.width, fitRot.height);
       rCtx.translate(fitRot.width / 2, fitRot.height / 2);
       rCtx.rotate(rad);
@@ -940,10 +939,12 @@
     const nh = img.naturalHeight;
     if (!nw || !nh) return { top: 0, bottom: 0, left: 0, right: 0 };
 
+    // Use dark fill when rotating so empty rotation corners aren't mistaken for white paper
     const base = _drawCroppedRotated(
       img,
       { top: 0, bottom: 0, left: 0, right: 0, angle: angleDeg, flatten: false },
-      360
+      360,
+      "#000000"
     );
     const width = base.width;
     const height = base.height;
@@ -1020,48 +1021,62 @@
     syncCropToolbar();
   });
   function detectSkewAngle(img, crop) {
-    const base = _drawCroppedRotated(img, { ...crop, angle: 0, flatten: false }, 220);
+    // Use inner region (exclude outer 10% desk margin when uncropped)
+    const hasCrop = crop && (crop.top || crop.bottom || crop.left || crop.right);
+    const sampleCrop = hasCrop
+      ? { ...crop, angle: 0, flatten: false }
+      : { top: 10, bottom: 10, left: 10, right: 10, angle: 0, flatten: false };
+    const base = _drawCroppedRotated(img, sampleCrop, 320, "#ffffff");
     const w = base.width;
     const h = base.height;
     const bCtx = base.getContext("2d");
     const d = bCtx.getImageData(0, 0, w, h).data;
     base.width = 0; base.height = 0;
 
-    // Collect dark ink pixel coordinates (relative to center)
+    // Collect vertical-edge text pixels (horizontal strokes of sentences)
+    const lums = new Uint8Array(w * h);
+    for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+      lums[p] = Math.round(0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]);
+    }
     const pts = [];
-    for (let y = 0; y < h; y += 2) {
-      for (let x = 0; x < w; x += 2) {
-        const i = (y * w + x) * 4;
-        const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-        if (lum < 130) pts.push([x - w / 2, y - h / 2]);
+    for (let y = 2; y < h - 2; y += 2) {
+      for (let x = 2; x < w - 2; x += 2) {
+        const diff = Math.abs(lums[y * w + x] - lums[(y - 2) * w + x]);
+        if (diff > 28) pts.push([x - w / 2, y - h / 2]);
       }
     }
     if (pts.length < 40) return 0;
 
-    let bestAngle = 0;
-    let bestScore = -1;
-    const bins = new Uint32Array(h + 40);
-    for (let a = -10; a <= 10; a += 0.5) {
-      const rad = (a * Math.PI) / 180;
+    const bins = new Uint32Array(h + 60);
+    function scoreAngle(deg) {
+      const rad = (deg * Math.PI) / 180;
       const sin = Math.sin(rad);
       const cos = Math.cos(rad);
       bins.fill(0);
       for (let k = 0; k < pts.length; k++) {
-        const ry = Math.round(pts[k][0] * sin + pts[k][1] * cos + h / 2 + 20);
+        const ry = Math.round(pts[k][0] * sin + pts[k][1] * cos + h / 2 + 30);
         if (ry >= 0 && ry < bins.length) bins[ry]++;
       }
-      // Sum of squared row counts peaks when text lines are horizontal
       let score = 0;
       for (let i = 0; i < bins.length; i++) {
         const c = bins[i];
         score += c * c;
       }
-      if (score > bestScore) {
-        bestScore = score;
-        bestAngle = a;
-      }
+      return score;
     }
-    return bestAngle;
+
+    // Coarse search (-12..12 step 0.5), then fine search (best±1 step 0.1)
+    let bestAngle = 0;
+    let bestScore = -1;
+    for (let a = -12; a <= 12; a += 0.5) {
+      const s = scoreAngle(a);
+      if (s > bestScore) { bestScore = s; bestAngle = a; }
+    }
+    for (let a = bestAngle - 1; a <= bestAngle + 1; a += 0.1) {
+      const s = scoreAngle(a);
+      if (s > bestScore) { bestScore = s; bestAngle = a; }
+    }
+    return Math.round(bestAngle * 10) / 10;
   }
 
   cropRotRightBtn.addEventListener("click", () => {
