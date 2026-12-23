@@ -2,15 +2,15 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Receipt Scanner → PDF</title>
-    <link rel="stylesheet" href="styles.css?v=6" />
+    <link rel="stylesheet" href="styles.css?v=7" />
     <!-- Client-side OCR, PDF generation, and ZIP bundling (no server needed) -->
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" defer></script>
     <script src="parser.js?v=2" defer></script>
-    <script src="app.js?v=8" defer></script>
+    <script src="app.js?v=9" defer></script>
   </head>
   <body>
     <header class="app-header">
@@ -26,7 +26,12 @@
       <!-- Left panel: Drop zone & file queue -->
       <section class="panel panel-left">
         <div id="dropZone" class="drop-zone" tabindex="0" role="button" aria-label="Drop receipt images or click to select">
-          <div class="drop-zone-icon" aria-hidden="true">🧾</div>
+          <div class="drop-zone-icon" aria-hidden="true">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 2v20l3-2 3 2 2-2 2 2 3-2 3 2V2l-3 2-3-2-2 2-2-2-3 2-3-2Z"/>
+              <path d="M8 8h8M8 12h8M8 16h5"/>
+            </svg>
+          </div>
           <p class="drop-zone-title">Drop receipt images here</p>
           <p class="drop-zone-hint">JPG, PNG, WEBP, BMP, TIFF — or click to browse</p>
           <input id="fileInput" type="file" accept="image/*" multiple hidden />
@@ -42,7 +47,7 @@
         <div id="resultsSection" class="results-section hidden">
           <div class="results-header">
             <h2>Generated PDFs</h2>
-            <div style="display: flex; gap: 6px;">
+            <div class="results-actions">
               <button id="clearResultsBtn" type="button" class="btn btn-ghost btn-sm">Clear</button>
               <button id="downloadAllBtn" type="button" class="btn btn-secondary btn-sm">Download All</button>
             </div>
@@ -106,14 +111,14 @@
         </label>
 
         <button id="startBtn" type="button" class="btn btn-primary" disabled>
-          ▶ Start Conversion
+          Convert to PDF
         </button>
 
         <div id="progressWrap" class="progress-wrap hidden" aria-live="polite">
-          <div class="progress-track">
+          <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Conversion progress">
             <div id="progressBar" class="progress-bar" style="width: 0%"></div>
           </div>
-          <p id="statusText" class="status-text">Ready</p>
+          <p id="statusText" class="status-text"></p>
         </div>
       </aside>
     </main>

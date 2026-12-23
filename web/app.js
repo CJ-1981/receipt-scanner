@@ -310,8 +310,10 @@
   }
 
   function setProgress(pct, text) {
+    const clamped = Math.round(Math.max(0, Math.min(100, pct)));
     progressWrap.classList.remove("hidden");
-    progressBar.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+    progressBar.style.width = `${clamped}%`;
+    progressBar.parentElement?.setAttribute("aria-valuenow", String(clamped));
     statusText.textContent = text;
   }
 
@@ -677,6 +679,11 @@
 
   window.addEventListener("resize", () => {
     if (!cropModal.classList.contains("hidden")) updateCropOverlay();
+  });
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !cropModal.classList.contains("hidden")) {
+      closeCropModal();
+    }
   });
   function detectReceiptBounds(img) {
     const nw = img.naturalWidth;
