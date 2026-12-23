@@ -913,7 +913,9 @@
   });
   window.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && !cropModal.classList.contains("hidden")) {
+      saveActiveCrop();
       closeCropModal();
+      renderQueue();
     }
   });
   function detectReceiptBounds(img, angleDeg = 0) {
@@ -1070,7 +1072,11 @@
       openCropModal(activeCropIndex + 1);
     }
   });
-  cropCloseBtn.addEventListener("click", closeCropModal);
+  cropCloseBtn.addEventListener("click", () => {
+    saveActiveCrop();
+    closeCropModal();
+    renderQueue();
+  });
   cropAutoBtn.addEventListener("click", () => {
     if (!cropPreviewImg.naturalWidth) return;
     const bounds = detectReceiptBounds(cropPreviewImg, Number(currentCrop.angle) || 0);
