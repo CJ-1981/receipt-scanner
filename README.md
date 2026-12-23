@@ -2,7 +2,7 @@
 
 Convert receipt photos into compact, named PDFs for your Finanzamt records — either in your **browser (zero install, 100% private)** or as a **Qt6 desktop app**.
 
-## Live Web App (`v1.1.0`)
+## Live Web App (`v1.2.0`)
 
 **https://cj-1981.github.io/receipt-scanner/**
 
@@ -10,20 +10,20 @@ Convert receipt photos into compact, named PDFs for your Finanzamt records — e
 - **Format support** — JPG, PNG, WEBP, **HEIC / HEIF** (native on Safari/iOS, lazy `heic2any` fallback on Chrome/Firefox), BMP, TIFF
 - **Interactive Crop & Rotate** — drag corners to resize, drag inside to move, draw a new box, **Auto Crop** (enabled by default), `-15°..+15°` fine angle slider, `↺ 90°` / `↻ 90°` buttons
 - **Multi-file Gallery Review** — thumbnail strip with `← Prev` / `Next →` navigation
-- **Quality Presets** — Apple-style segmented control (`Low` default / `Medium` / `Best`) + Color / Grayscale / **Black & White** (default)
+- **Compact 2-Column Settings** — quality segmented control (`Low` default / `Medium` / `Best`), Color / Grayscale / **Black & White** (default), and collapsible **Advanced** section for Target DPI / JPEG quality sliders
 - **Currency & Locale Settings** — **Default currency** (`EUR`, `USD`, `CHF`, `GBP`) and **Decimal format** (`Auto` browser locale, `Comma`, `Dot`) dropdowns
-- **Inline Rename & Auto-Scroll** — edit generated PDF filenames right before downloading; auto-scrolls to results when done
+- **Inline Rename, Remove & Auto-Scroll** — edit generated PDF filenames or remove individual PDFs before downloading; auto-scrolls to results when done
 - **Day / Night Theme** — respects OS preference with manual toggle persisted in `localStorage`
 - **Smart Naming** — `PSM 3 → PSM 6` OCR fallback, German/EU/US date & total parsing (`EUR`, `€`, `CHF`, `USD`, `£`, 1–2 decimals, thousands separators, ignores `Zwischensumme`/`SUBTOTAL`)
 - **Abort Conversion** — cancel mid-batch while keeping already generated PDFs
-- **Keyboard Shortcuts** — `O` Open, `C` Crop, `⌘/Ctrl+Enter` Convert · In Crop modal: `←/→` Prev/Next, `[/]` ±90°, `A` Auto Crop, `R` Reset, `Enter` Apply, `Esc` Close
+- **OS-Aware Keyboard Shortcuts** — inline badges (`⌘↵` on Apple / `Ctrl+↵` elsewhere); `O` Open, `C` Crop, `⌘/Ctrl+Enter` Convert · In Crop modal: `←/→` Prev/Next, `[/]` ±90°, `A` Auto Crop, `R` Reset, `Enter` Apply, `Esc` Close
 - **iOS PWA Support** — add to Home Screen from Safari with PNG app icons (`180×180`, `512×512`) and standalone mode
 
 ### Screenshots
 
-| Desktop App (Qt6) | Web App (Crop Modal) |
+| Desktop App (Qt6) | Web App (`v1.2.0`) |
 |---|---|
-| ![Receipt Scanner Desktop UI](docs/screenshot.png) | ![Receipt Scanner Web Crop UI](docs/web-screenshot.png) |
+| ![Receipt Scanner Desktop UI](docs/screenshot.png) | ![Receipt Scanner Web UI](docs/web-screenshot.png) |
 
 ---
 
