@@ -43,6 +43,7 @@
   const cropLeftVal = document.getElementById("cropLeftVal");
   const cropRightVal = document.getElementById("cropRightVal");
   const cropCloseBtn = document.getElementById("cropCloseBtn");
+  const cropAutoBtn = document.getElementById("cropAutoBtn");
   const cropResetBtn = document.getElementById("cropResetBtn");
   const cropApplyBtn = document.getElementById("cropApplyBtn");
 
@@ -610,7 +611,89 @@
   window.addEventListener("resize", () => {
     if (!cropModal.classList.contains("hidden")) updateCropOverlay();
   });
+  function detectReceiptBounds(img) {
+    const nw = img.naturalWidth;
+    const nh = img.naturalHeight;
+    if (!nw || !nh) return { top: 0, bottom: 0, left: 0, right: 0 };
+
+    const { width, height } = _fitDimensions(nw, nh, 360);
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(img, 0, 0, width, height);
+    const data = ctx.getImageData(0, 0, width, height).data;
+    canvas.width = 0;
+    canvas.height = 0;
+
+    // Sample outer 4% border to estimate background luminance
+    const borderSamples = [];
+    const bw = Math.max(1, Math.round(width * 0.04));
+    const bh = Math.max(1, Math.round(height * 0.04));
+    const lums = new Uint8Array(width * height);
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const i = (y * width + x) * 4;
+        const lum = Math.round(0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]);
+        lums[y * width + x] = lum;
+        if (x < bw || x >= width - bw || y < bh || y >= height - bh) {
+          borderSamples.push(lum);
+        }
+      }
+    }
+
+    borderSamples.sort((a, b) => a - b);
+    const bgLum = borderSamples[Math.floor(borderSamples.length / 2)] || 0;
+    const darkBg = bgLum < 160;
+    const rowCounts = new Uint32Array(height);
+    const colCounts = new Uint32Array(width);
+
+    const thresh = darkBg ? Math.max(bgLum + 35, 130) : 25;
+    for (let y = 0; y < height; y++) {
+      const rowOff = y * width;
+      for (let x = 0; x < width; x++) {
+        const lum = lums[rowOff + x];
+        const isFg = darkBg ? lum > thresh : Math.abs(lum - bgLum) > thresh;
+        if (isFg) {
+          rowCounts[y]++;
+          colCounts[x]++;
+        }
+      }
+    }
+
+    const rowMin = width * (darkBg ? 0.08 : 0.015);
+    const colMin = height * (darkBg ? 0.08 : 0.015);
+    let minY = 0, maxY = height - 1, minX = 0, maxX = width - 1;
+    while (minY < height - 1 && rowCounts[minY] < rowMin) minY++;
+    while (maxY > minY && rowCounts[maxY] < rowMin) maxY--;
+    while (minX < width - 1 && colCounts[minX] < colMin) minX++;
+    while (maxX > minX && colCounts[maxX] < colMin) maxX--;
+
+    // Guard against degenerate detection (empty or tiny box)
+    if (maxY - minY < height * 0.2 || maxX - minX < width * 0.2) {
+      return { top: 0, bottom: 0, left: 0, right: 0 };
+    }
+
+    const clamp = (v) => Math.max(0, Math.min(45, Math.round(v)));
+    const pad = 2; // 2% safety margin around detected receipt
+    return {
+      top: clamp((minY / height) * 100 - pad),
+      bottom: clamp(((height - 1 - maxY) / height) * 100 - pad),
+      left: clamp((minX / width) * 100 - pad),
+      right: clamp(((width - 1 - maxX) / width) * 100 - pad),
+    };
+  }
+
   cropCloseBtn.addEventListener("click", closeCropModal);
+  cropAutoBtn.addEventListener("click", () => {
+    if (!cropPreviewImg.naturalWidth) return;
+    const bounds = detectReceiptBounds(cropPreviewImg);
+    cropTopEl.value = String(bounds.top);
+    cropBottomEl.value = String(bounds.bottom);
+    cropLeftEl.value = String(bounds.left);
+    cropRightEl.value = String(bounds.right);
+    updateCropOverlay();
+  });
   cropResetBtn.addEventListener("click", () => {
     cropTopEl.value = "0";
     cropBottomEl.value = "0";
