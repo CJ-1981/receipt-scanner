@@ -4,13 +4,13 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Receipt Scanner → PDF</title>
-    <link rel="stylesheet" href="styles.css?v=5" />
+    <link rel="stylesheet" href="styles.css?v=6" />
     <!-- Client-side OCR, PDF generation, and ZIP bundling (no server needed) -->
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" defer></script>
     <script src="parser.js?v=2" defer></script>
-    <script src="app.js?v=7" defer></script>
+    <script src="app.js?v=8" defer></script>
   </head>
   <body>
     <header class="app-header">
@@ -129,24 +129,16 @@
           <h2 id="cropModalTitle">Crop Receipt</h2>
           <button id="cropCloseBtn" type="button" class="btn btn-ghost btn-sm" aria-label="Close crop dialog">✕</button>
         </div>
-        <div class="crop-stage">
-          <img id="cropPreviewImg" alt="Receipt crop preview" />
-          <div id="cropOverlay" class="crop-overlay"></div>
+        <div id="cropStage" class="crop-stage">
+          <img id="cropPreviewImg" alt="Receipt crop preview" draggable="false" />
+          <div id="cropOverlay" class="crop-overlay">
+            <span class="crop-handle nw" data-handle="nw" aria-label="Resize top-left corner"></span>
+            <span class="crop-handle ne" data-handle="ne" aria-label="Resize top-right corner"></span>
+            <span class="crop-handle sw" data-handle="sw" aria-label="Resize bottom-left corner"></span>
+            <span class="crop-handle se" data-handle="se" aria-label="Resize bottom-right corner"></span>
+          </div>
         </div>
-        <div class="crop-controls">
-          <label>Top <strong id="cropTopVal">0%</strong>
-            <input id="cropTop" type="range" min="0" max="45" value="0" />
-          </label>
-          <label>Bottom <strong id="cropBottomVal">0%</strong>
-            <input id="cropBottom" type="range" min="0" max="45" value="0" />
-          </label>
-          <label>Left <strong id="cropLeftVal">0%</strong>
-            <input id="cropLeft" type="range" min="0" max="45" value="0" />
-          </label>
-          <label>Right <strong id="cropRightVal">0%</strong>
-            <input id="cropRight" type="range" min="0" max="45" value="0" />
-          </label>
-        </div>
+        <p class="crop-hint">Drag corners to resize, drag inside to move, or drag anywhere to draw a new box.</p>
         <div class="modal-actions">
           <button id="cropAutoBtn" type="button" class="btn btn-secondary btn-sm">Auto Crop</button>
           <button id="cropResetBtn" type="button" class="btn btn-ghost btn-sm">Reset</button>

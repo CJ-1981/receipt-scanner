@@ -32,16 +32,9 @@
   const clearResultsBtn = document.getElementById("clearResultsBtn");
   const downloadAllBtn = document.getElementById("downloadAllBtn");
   const cropModal = document.getElementById("cropModal");
+  const cropStage = document.getElementById("cropStage");
   const cropPreviewImg = document.getElementById("cropPreviewImg");
   const cropOverlay = document.getElementById("cropOverlay");
-  const cropTopEl = document.getElementById("cropTop");
-  const cropBottomEl = document.getElementById("cropBottom");
-  const cropLeftEl = document.getElementById("cropLeft");
-  const cropRightEl = document.getElementById("cropRight");
-  const cropTopVal = document.getElementById("cropTopVal");
-  const cropBottomVal = document.getElementById("cropBottomVal");
-  const cropLeftVal = document.getElementById("cropLeftVal");
-  const cropRightVal = document.getElementById("cropRightVal");
   const cropCloseBtn = document.getElementById("cropCloseBtn");
   const cropAutoBtn = document.getElementById("cropAutoBtn");
   const cropResetBtn = document.getElementById("cropResetBtn");
@@ -53,6 +46,8 @@
   const cropMap = new WeakMap();
   let activeCropIndex = -1;
   let activeCropUrl = null;
+  let currentCrop = { top: 0, bottom: 0, left: 0, right: 0 };
+  let dragState = null;
   /** @type {{ filename: string, bytes: Uint8Array, error?: string }[]} */
   let generatedOutputs = [];
   let isProcessing = false;
@@ -556,22 +551,27 @@
     triggerDownload(zipBytes, `receipts_${todayISO()}.zip`, "application/zip");
   });
 
-  // ── Crop modal ─────────────────────────────────────────────────────
+  // ── Crop modal (drag handles / box draw) ───────────────────────────
+
+  const MIN_CROP_PCT = 10;
+
+  function _clamp(v, min, max) {
+    return Math.max(min, Math.min(max, v));
+  }
+
+  function _pointToImgPct(clientX, clientY) {
+    const imgRect = cropPreviewImg.getBoundingClientRect();
+    const x = _clamp(((clientX - imgRect.left) / imgRect.width) * 100, 0, 100);
+    const y = _clamp(((clientY - imgRect.top) / imgRect.height) * 100, 0, 100);
+    return { x, y };
+  }
 
   function updateCropOverlay() {
-    const top = Number(cropTopEl.value);
-    const bottom = Number(cropBottomEl.value);
-    const left = Number(cropLeftEl.value);
-    const right = Number(cropRightEl.value);
-    cropTopVal.textContent = `${top}%`;
-    cropBottomVal.textContent = `${bottom}%`;
-    cropLeftVal.textContent = `${left}%`;
-    cropRightVal.textContent = `${right}%`;
-
     const imgRect = cropPreviewImg.getBoundingClientRect();
-    const stageRect = cropPreviewImg.parentElement.getBoundingClientRect();
+    const stageRect = cropStage.getBoundingClientRect();
     if (!imgRect.width || !imgRect.height) return;
 
+    const { top, bottom, left, right } = currentCrop;
     const offsetX = imgRect.left - stageRect.left;
     const offsetY = imgRect.top - stageRect.top;
     cropOverlay.style.left = `${offsetX + (imgRect.width * left) / 100}px`;
@@ -587,11 +587,10 @@
     if (activeCropUrl) URL.revokeObjectURL(activeCropUrl);
     activeCropUrl = URL.createObjectURL(file);
 
-    const existing = cropMap.get(file) || { top: 0, bottom: 0, left: 0, right: 0 };
-    cropTopEl.value = String(existing.top);
-    cropBottomEl.value = String(existing.bottom);
-    cropLeftEl.value = String(existing.left);
-    cropRightEl.value = String(existing.right);
+    const existing = cropMap.get(file);
+    currentCrop = existing
+      ? { ...existing }
+      : { top: 0, bottom: 0, left: 0, right: 0 };
 
     cropPreviewImg.onload = () => updateCropOverlay();
     cropPreviewImg.src = activeCropUrl;
@@ -601,15 +600,81 @@
   function closeCropModal() {
     cropModal.classList.add("hidden");
     activeCropIndex = -1;
+    dragState = null;
     if (activeCropUrl) {
       URL.revokeObjectURL(activeCropUrl);
       activeCropUrl = null;
     }
   }
 
-  [cropTopEl, cropBottomEl, cropLeftEl, cropRightEl].forEach((el) => {
-    el.addEventListener("input", updateCropOverlay);
+  cropStage.addEventListener("pointerdown", (e) => {
+    if (!cropPreviewImg.naturalWidth) return;
+    const handle = e.target.dataset?.handle || null;
+    const pt = _pointToImgPct(e.clientX, e.clientY);
+
+    let mode = "draw";
+    if (handle) mode = handle;
+    else if (e.target === cropOverlay) mode = "move";
+
+    e.preventDefault();
+    cropStage.setPointerCapture(e.pointerId);
+    dragState = {
+      pointerId: e.pointerId,
+      mode,
+      startPt: pt,
+      startCrop: { ...currentCrop },
+    };
   });
+
+  cropStage.addEventListener("pointermove", (e) => {
+    if (!dragState || e.pointerId !== dragState.pointerId) return;
+    const pt = _pointToImgPct(e.clientX, e.clientY);
+    const { mode, startPt, startCrop } = dragState;
+    const dx = pt.x - startPt.x;
+    const dy = pt.y - startPt.y;
+
+    if (mode === "move") {
+      const boxW = 100 - startCrop.left - startCrop.right;
+      const boxH = 100 - startCrop.top - startCrop.bottom;
+      const newLeft = _clamp(startCrop.left + dx, 0, 100 - boxW);
+      const newTop = _clamp(startCrop.top + dy, 0, 100 - boxH);
+      currentCrop = {
+        top: newTop,
+        bottom: 100 - newTop - boxH,
+        left: newLeft,
+        right: 100 - newLeft - boxW,
+      };
+    } else if (mode === "draw") {
+      const x1 = Math.min(startPt.x, pt.x);
+      const x2 = Math.max(startPt.x, pt.x);
+      const y1 = Math.min(startPt.y, pt.y);
+      const y2 = Math.max(startPt.y, pt.y);
+      if (x2 - x1 >= MIN_CROP_PCT && y2 - y1 >= MIN_CROP_PCT) {
+        currentCrop = { top: y1, bottom: 100 - y2, left: x1, right: 100 - x2 };
+      }
+    } else {
+      // Corner resize (nw, ne, sw, se)
+      let { top, bottom, left, right } = startCrop;
+      if (mode.includes("n")) top = _clamp(startCrop.top + dy, 0, 100 - bottom - MIN_CROP_PCT);
+      if (mode.includes("s")) bottom = _clamp(startCrop.bottom - dy, 0, 100 - top - MIN_CROP_PCT);
+      if (mode.includes("w")) left = _clamp(startCrop.left + dx, 0, 100 - right - MIN_CROP_PCT);
+      if (mode.includes("e")) right = _clamp(startCrop.right - dx, 0, 100 - left - MIN_CROP_PCT);
+      currentCrop = { top, bottom, left, right };
+    }
+    updateCropOverlay();
+  });
+
+  function endCropDrag(e) {
+    if (!dragState || e.pointerId !== dragState.pointerId) return;
+    if (cropStage.hasPointerCapture(e.pointerId)) {
+      cropStage.releasePointerCapture(e.pointerId);
+    }
+    dragState = null;
+  }
+
+  cropStage.addEventListener("pointerup", endCropDrag);
+  cropStage.addEventListener("pointercancel", endCropDrag);
+
   window.addEventListener("resize", () => {
     if (!cropModal.classList.contains("hidden")) updateCropOverlay();
   });
@@ -689,28 +754,21 @@
   cropCloseBtn.addEventListener("click", closeCropModal);
   cropAutoBtn.addEventListener("click", () => {
     if (!cropPreviewImg.naturalWidth) return;
-    const bounds = detectReceiptBounds(cropPreviewImg);
-    cropTopEl.value = String(bounds.top);
-    cropBottomEl.value = String(bounds.bottom);
-    cropLeftEl.value = String(bounds.left);
-    cropRightEl.value = String(bounds.right);
+    currentCrop = detectReceiptBounds(cropPreviewImg);
     updateCropOverlay();
   });
   cropResetBtn.addEventListener("click", () => {
-    cropTopEl.value = "0";
-    cropBottomEl.value = "0";
-    cropLeftEl.value = "0";
-    cropRightEl.value = "0";
+    currentCrop = { top: 0, bottom: 0, left: 0, right: 0 };
     updateCropOverlay();
   });
   cropApplyBtn.addEventListener("click", () => {
     const file = queuedFiles[activeCropIndex];
     if (file) {
       cropMap.set(file, {
-        top: Number(cropTopEl.value),
-        bottom: Number(cropBottomEl.value),
-        left: Number(cropLeftEl.value),
-        right: Number(cropRightEl.value),
+        top: Math.round(currentCrop.top),
+        bottom: Math.round(currentCrop.bottom),
+        left: Math.round(currentCrop.left),
+        right: Math.round(currentCrop.right),
       });
     }
     closeCropModal();
