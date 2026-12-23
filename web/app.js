@@ -28,6 +28,7 @@
   const statusText = document.getElementById("statusText");
   const resultsSection = document.getElementById("resultsSection");
   const resultsList = document.getElementById("resultsList");
+  const clearResultsBtn = document.getElementById("clearResultsBtn");
   const downloadAllBtn = document.getElementById("downloadAllBtn");
 
   /** @type {File[]} */
@@ -436,6 +437,11 @@
   clearBtn.addEventListener("click", () => {
     queuedFiles = [];
     renderQueue();
+  });
+
+  clearResultsBtn.addEventListener("click", () => {
+    generatedOutputs = [];
+    renderResults();
   });
 
   [pdfModeEl, colorModeEl, ocrEngineEl, filenamePatternEl].forEach((el) => {

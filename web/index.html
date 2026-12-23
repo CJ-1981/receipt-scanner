@@ -10,7 +10,7 @@
     <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" defer></script>
     <script src="parser.js?v=2" defer></script>
-    <script src="app.js?v=2" defer></script>
+    <script src="app.js?v=3" defer></script>
   </head>
   <body>
     <header class="app-header">
@@ -42,7 +42,10 @@
         <div id="resultsSection" class="results-section hidden">
           <div class="results-header">
             <h2>Generated PDFs</h2>
-            <button id="downloadAllBtn" type="button" class="btn btn-secondary btn-sm">Download All</button>
+            <div style="display: flex; gap: 6px;">
+              <button id="clearResultsBtn" type="button" class="btn btn-ghost btn-sm">Clear</button>
+              <button id="downloadAllBtn" type="button" class="btn btn-secondary btn-sm">Download All</button>
+            </div>
           </div>
           <ul id="resultsList" class="results-list"></ul>
         </div>
