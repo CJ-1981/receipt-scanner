@@ -1004,6 +1004,9 @@
     } else if (!mod && !isTyping && (e.key === "o" || e.key === "O")) {
       e.preventDefault();
       fileInput.click();
+    } else if (!mod && !isTyping && (e.key === "c" || e.key === "C") && queuedFiles.length > 0) {
+      e.preventDefault();
+      openCropModal(0);
     }
   });
   function detectReceiptBounds(img, angleDeg = 0) {
