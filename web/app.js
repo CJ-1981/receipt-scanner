@@ -61,6 +61,7 @@
   const cropMap = new WeakMap();
   let activeCropIndex = -1;
   let activeCropUrl = null;
+  let activeFlattenedUrl = null;
   let galleryUrls = [];
   let currentCrop = { top: 0, bottom: 0, left: 0, right: 0, angle: 0, flatten: false };
   let dragState = null;
@@ -759,11 +760,54 @@
     cropNextBtn.disabled = activeCropIndex >= queuedFiles.length - 1;
   }
 
+  function syncCropPreviewFlatten() {
+    if (!cropFlattenEl.checked) {
+      if (activeCropUrl && cropPreviewImg.src !== activeCropUrl) {
+        cropPreviewImg.src = activeCropUrl;
+      }
+      return;
+    }
+    if (activeFlattenedUrl) {
+      cropPreviewImg.src = activeFlattenedUrl;
+      return;
+    }
+    const file = queuedFiles[activeCropIndex];
+    if (!file) return;
+    loadImageFromFile(file)
+      .then((img) => {
+        const { width, height } = _fitDimensions(img.naturalWidth, img.naturalHeight, 1000);
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        canvas.getContext("2d").drawImage(img, 0, 0, width, height);
+        applyAutoFlatten(canvas);
+        canvas.toBlob(
+          (blob) => {
+            canvas.width = 0;
+            canvas.height = 0;
+            if (!blob || activeCropIndex < 0) return;
+            if (activeFlattenedUrl) URL.revokeObjectURL(activeFlattenedUrl);
+            activeFlattenedUrl = URL.createObjectURL(blob);
+            if (cropFlattenEl.checked) {
+              cropPreviewImg.src = activeFlattenedUrl;
+            }
+          },
+          "image/jpeg",
+          0.9
+        );
+      })
+      .catch(() => {});
+  }
+
   function openCropModal(idx) {
     const file = queuedFiles[idx];
     if (!file) return;
     activeCropIndex = idx;
     if (activeCropUrl) URL.revokeObjectURL(activeCropUrl);
+    if (activeFlattenedUrl) {
+      URL.revokeObjectURL(activeFlattenedUrl);
+      activeFlattenedUrl = null;
+    }
     activeCropUrl = URL.createObjectURL(file);
 
     const existing = cropMap.get(file);
@@ -775,6 +819,7 @@
     renderCropGallery();
     cropPreviewImg.onload = () => updateCropOverlay();
     cropPreviewImg.src = activeCropUrl;
+    if (currentCrop.flatten) syncCropPreviewFlatten();
     cropModal.classList.remove("hidden");
   }
 
@@ -786,6 +831,10 @@
     if (activeCropUrl) {
       URL.revokeObjectURL(activeCropUrl);
       activeCropUrl = null;
+    }
+    if (activeFlattenedUrl) {
+      URL.revokeObjectURL(activeFlattenedUrl);
+      activeFlattenedUrl = null;
     }
     galleryUrls.forEach((u) => URL.revokeObjectURL(u));
     galleryUrls = [];
@@ -1006,6 +1055,7 @@
   });
   cropFlattenEl.addEventListener("change", () => {
     currentCrop.flatten = cropFlattenEl.checked;
+    syncCropPreviewFlatten();
   });
   cropPrevBtn.addEventListener("click", () => {
     if (activeCropIndex > 0) {
