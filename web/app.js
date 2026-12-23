@@ -1,27 +1,12 @@
 (() => {
   const STORAGE_KEY = "receipt_scanner_web_config_v1";
 
-  // Ported from config.py
-  const KNOWN_VENDORS = [
-    "edeka", "rewe", "aldi", "lidl", "kaufland", "netto", "penny",
-    "dm", "rossmann", "mueller", "tedox", "bauhaus", "hornbach",
-    "ikea", "amazon", "thalia", "mcdonalds", "burger king",
-    "shell", "aral", "esso", "tankstelle", "apotheke",
-    "saturn", "mediamarkt", "zara", "h&m", "c&a", "decathlon",
-    "starbucks", "subway", "kfc", "obst", "backerei", "backhaus",
-    "metzger", "fritz-kola", "hol ab", "lieferando", "uber eats",
-  ].sort((a, b) => b.length - a.length);
-
-  // Ported from pipeline.py
-  const DATE_PATTERNS = [
-    /(\d{2})[./\-](\d{2})[./\-](\d{4})/g,
-    /(\d{2})[./\-](\d{2})[./\-](\d{2})/g,
-  ];
-
-  const TOTAL_PATTERNS = [
-    /(?:GESAMT|SUMME|BETRAG|TOTAL|Endbetrag)\s*[:€]?\s*(\d+[,.]\d{2})/i,
-    /(?:zu\s+zahlen|Bar)\s*[:€]?\s*(\d+[,.]\d{2})/i,
-  ];
+  const {
+    extractDate,
+    extractVendor,
+    extractTotal,
+    generateFilename: buildFilename,
+  } = window.ReceiptParser;
 
   // DOM refs
   const dropZone = document.getElementById("dropZone");
@@ -98,72 +83,7 @@
     };
   }
 
-  // ── Extraction helpers (ported from pipeline.py) ───────────────────
-
-  function extractDate(text) {
-    for (const pat of DATE_PATTERNS) {
-      pat.lastIndex = 0;
-      let m;
-      while ((m = pat.exec(text)) !== null) {
-        const day = Number(m[1]);
-        const month = Number(m[2]);
-        let year = m[3];
-        if (year.length === 2) year = "20" + year;
-        const y = Number(year);
-        const dt = new Date(y, month - 1, day);
-        if (
-          dt.getFullYear() === y &&
-          dt.getMonth() === month - 1 &&
-          dt.getDate() === day
-        ) {
-          return `${year}-${m[2]}-${m[1]}`;
-        }
-      }
-    }
-    return null;
-  }
-
-  function extractVendor(text) {
-    const lines = text
-      .split(/\r?\n/)
-      .map((l) => l.trim())
-      .filter(Boolean);
-    const lower = text.toLowerCase();
-
-    for (const vendor of KNOWN_VENDORS) {
-      if (lower.includes(vendor)) {
-        for (const line of lines.slice(0, 5)) {
-          if (line.toLowerCase().includes(vendor)) {
-            const cleaned = line
-              .replace(/[^a-zA-ZäöüßÄÖÜ0-9\s&.\-]/g, "")
-              .trim();
-            if (cleaned) return cleaned.slice(0, 30);
-          }
-        }
-        return vendor.charAt(0).toUpperCase() + vendor.slice(1);
-      }
-    }
-
-    if (lines.length > 0) {
-      const cleaned = lines[0]
-        .replace(/[^a-zA-ZäöüßÄÖÜ0-9\s&.\-]/g, "")
-        .trim();
-      return cleaned ? cleaned.slice(0, 30) : "Receipt";
-    }
-    return "Receipt";
-  }
-
-  function extractTotal(text) {
-    for (const pat of TOTAL_PATTERNS) {
-      const m = text.match(pat);
-      if (m) return m[1].replace(",", ".");
-    }
-    return null;
-  }
-
-  function sanitizeFilename(name) {
-    return name.replace(/[<>:"/\\|?*]/g, "_");
-  }
+  // ── Filename helper ────────────────────────────────────────────────
 
   function todayISO() {
     const now = new Date();
@@ -174,16 +94,7 @@
   }
 
   function generateFilename(date, vendor, total, pattern, index) {
-    const datePart = date || todayISO();
-    const vendorPart = vendor.slice(0, 20).replace(/\s+/g, "_");
-    const totalPart = total
-      ? `${total}EUR`
-      : `Re${String(index).padStart(3, "0")}`;
-    const name = pattern
-      .replaceAll("{date}", datePart)
-      .replaceAll("{vendor}", vendorPart)
-      .replaceAll("{total}", totalPart);
-    return sanitizeFilename(name) + ".pdf";
+    return buildFilename(date, vendor, total, pattern, index, todayISO());
   }
 
   // ── Image loading & compression ────────────────────────────────────
