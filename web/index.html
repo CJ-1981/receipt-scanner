@@ -10,7 +10,7 @@
     <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" defer></script>
     <script src="parser.js?v=2" defer></script>
-    <script src="app.js?v=18" defer></script>
+    <script src="app.js?v=19" defer></script>
   </head>
   <body>
     <header class="app-header">
@@ -113,16 +113,6 @@
           <span>Auto-crop new images by default</span>
         </label>
 
-        <label class="field-toggle">
-          <input id="autoAlignDefault" type="checkbox" />
-          <span>Auto-align tilted text by default</span>
-        </label>
-
-        <label class="field-toggle">
-          <input id="autoFlattenDefault" type="checkbox" />
-          <span>Auto-flatten lighting &amp; shadows by default</span>
-        </label>
-
         <label class="field">
           <span>Filename pattern</span>
           <input id="filenamePattern" type="text" value="{date}_{vendor}_{total}" />
@@ -178,12 +168,7 @@
               <input id="cropAngle" type="range" min="-15" max="15" step="0.5" value="0" />
             </label>
             <button id="cropRotRightBtn" type="button" class="btn btn-ghost btn-sm" title="Rotate 90° right">↻ 90°</button>
-            <button id="cropAlignBtn" type="button" class="btn btn-secondary btn-sm" title="Auto-align tilted text lines">Auto-Align</button>
           </div>
-          <label class="field-toggle flatten-toggle">
-            <input id="cropFlatten" type="checkbox" />
-            <span>Auto-flatten lighting &amp; shadows</span>
-          </label>
         </div>
 
         <div class="modal-actions modal-actions-split">

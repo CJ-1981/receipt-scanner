@@ -24,8 +24,6 @@
   const qualityValueEl = document.getElementById("qualityValue");
   const presetChips = Array.from(document.querySelectorAll(".chip[data-dpi][data-quality]"));
   const autoCropDefaultEl = document.getElementById("autoCropDefault");
-  const autoAlignDefaultEl = document.getElementById("autoAlignDefault");
-  const autoFlattenDefaultEl = document.getElementById("autoFlattenDefault");
   const filenamePatternEl = document.getElementById("filenamePattern");
   const progressWrap = document.getElementById("progressWrap");
   const progressBar = document.getElementById("progressBar");
@@ -44,8 +42,6 @@
   const cropAngleVal = document.getElementById("cropAngleVal");
   const cropRotLeftBtn = document.getElementById("cropRotLeftBtn");
   const cropRotRightBtn = document.getElementById("cropRotRightBtn");
-  const cropAlignBtn = document.getElementById("cropAlignBtn");
-  const cropFlattenEl = document.getElementById("cropFlatten");
   const cropPrevBtn = document.getElementById("cropPrevBtn");
   const cropNextBtn = document.getElementById("cropNextBtn");
   const cropCloseBtn = document.getElementById("cropCloseBtn");
@@ -59,13 +55,12 @@
 
   /** @type {File[]} */
   let queuedFiles = [];
-  /** @type {WeakMap<File, { top: number, bottom: number, left: number, right: number, angle: number, flatten: boolean }>} */
+  /** @type {WeakMap<File, { top: number, bottom: number, left: number, right: number, angle: number }>} */
   const cropMap = new WeakMap();
   let activeCropIndex = -1;
   let activeCropUrl = null;
-  let activeFlattenedUrl = null;
   let galleryUrls = [];
-  let currentCrop = { top: 0, bottom: 0, left: 0, right: 0, angle: 0, flatten: false };
+  let currentCrop = { top: 0, bottom: 0, left: 0, right: 0, angle: 0 };
   let dragState = null;
   /** @type {{ filename: string, bytes: Uint8Array, error?: string }[]} */
   let generatedOutputs = [];
@@ -83,8 +78,6 @@
       if (saved.jpegQuality) jpegQualityEl.value = String(saved.jpegQuality);
       if (saved.filenamePattern) filenamePatternEl.value = saved.filenamePattern;
       if (typeof saved.autoCropDefault === "boolean") autoCropDefaultEl.checked = saved.autoCropDefault;
-      if (typeof saved.autoAlignDefault === "boolean") autoAlignDefaultEl.checked = saved.autoAlignDefault;
-      if (typeof saved.autoFlattenDefault === "boolean") autoFlattenDefaultEl.checked = saved.autoFlattenDefault;
     } catch {
       // ignore invalid storage
     }
@@ -104,8 +97,6 @@
           jpegQuality: Number(jpegQualityEl.value),
           filenamePattern: filenamePatternEl.value,
           autoCropDefault: autoCropDefaultEl.checked,
-          autoAlignDefault: autoAlignDefaultEl.checked,
-          autoFlattenDefault: autoFlattenDefaultEl.checked,
         })
       );
     } catch {
@@ -122,8 +113,6 @@
       jpegQuality: Number(jpegQualityEl.value),
       filenamePattern: filenamePatternEl.value.trim() || "{date}_{vendor}_{total}",
       autoCropDefault: autoCropDefaultEl.checked,
-      autoAlignDefault: autoAlignDefaultEl.checked,
-      autoFlattenDefault: autoFlattenDefaultEl.checked,
     };
   }
 
@@ -268,9 +257,6 @@
       tempRot.width = 0;
       tempRot.height = 0;
     }
-    if (crop?.flatten) {
-      applyAutoFlatten(canvas);
-    }
     return canvas;
   }
 
@@ -282,10 +268,9 @@
     if (config.colorMode === "grayscale" || config.colorMode === "black_and_white") {
       const imageData = ctx.getImageData(0, 0, width, height);
       const data = imageData.data;
-      const bwThreshold = crop?.flatten ? 190 : 128;
       for (let i = 0; i < data.length; i += 4) {
         const lum = Math.round(0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]);
-        const val = config.colorMode === "black_and_white" ? (lum < bwThreshold ? 0 : 255) : lum;
+        const val = config.colorMode === "black_and_white" ? (lum < 128 ? 0 : 255) : lum;
         data[i] = val;
         data[i + 1] = val;
         data[i + 2] = val;
@@ -443,21 +428,12 @@
     queuedFiles.push(...incoming);
     renderQueue();
 
-    if (autoCropDefaultEl.checked || autoAlignDefaultEl.checked || autoFlattenDefaultEl.checked) {
+    if (autoCropDefaultEl.checked) {
       for (const file of incoming) {
         try {
           const img = await loadImageFromFile(file);
-          const angle = autoAlignDefaultEl.checked
-            ? detectSkewAngle(img, { top: 0, bottom: 0, left: 0, right: 0 })
-            : 0;
-          const bounds = autoCropDefaultEl.checked
-            ? detectReceiptBounds(img, angle)
-            : { top: 0, bottom: 0, left: 0, right: 0 };
-          cropMap.set(file, {
-            ...bounds,
-            angle,
-            flatten: autoFlattenDefaultEl.checked,
-          });
+          const bounds = detectReceiptBounds(img, 0);
+          cropMap.set(file, { ...bounds, angle: 0 });
         } catch {
           // ignore unreadable image
         }
@@ -628,7 +604,7 @@
     renderResults();
   });
 
-  [pdfModeEl, colorModeEl, ocrEngineEl, filenamePatternEl, autoCropDefaultEl, autoAlignDefaultEl, autoFlattenDefaultEl].forEach((el) => {
+  [pdfModeEl, colorModeEl, ocrEngineEl, filenamePatternEl, autoCropDefaultEl].forEach((el) => {
     el.addEventListener("change", saveSettings);
   });
   function syncPresetChips() {
@@ -761,7 +737,6 @@
       left: Math.round(currentCrop.left),
       right: Math.round(currentCrop.right),
       angle,
-      flatten: Boolean(cropFlattenEl.checked),
     });
   }
 
@@ -769,50 +744,10 @@
     const angle = Number(currentCrop.angle) || 0;
     cropAngleEl.value = String(_clamp(angle, -15, 15));
     cropAngleVal.textContent = `${angle}°`;
-    cropFlattenEl.checked = Boolean(currentCrop.flatten);
     cropPreviewImg.style.transform = angle ? `rotate(${angle}deg)` : "";
     cropCounter.textContent = queuedFiles.length > 0 ? `${activeCropIndex + 1} / ${queuedFiles.length}` : "";
     cropPrevBtn.disabled = activeCropIndex <= 0;
     cropNextBtn.disabled = activeCropIndex >= queuedFiles.length - 1;
-  }
-
-  function syncCropPreviewFlatten() {
-    if (!cropFlattenEl.checked) {
-      if (activeCropUrl && cropPreviewImg.src !== activeCropUrl) {
-        cropPreviewImg.src = activeCropUrl;
-      }
-      return;
-    }
-    if (activeFlattenedUrl) {
-      cropPreviewImg.src = activeFlattenedUrl;
-      return;
-    }
-    const file = queuedFiles[activeCropIndex];
-    if (!file) return;
-    loadImageFromFile(file)
-      .then((img) => {
-        const { width, height } = _fitDimensions(img.naturalWidth, img.naturalHeight, 1000);
-        const canvas = document.createElement("canvas");
-        canvas.width = width;
-        canvas.height = height;
-        canvas.getContext("2d").drawImage(img, 0, 0, width, height);
-        applyAutoFlatten(canvas);
-        canvas.toBlob(
-          (blob) => {
-            canvas.width = 0;
-            canvas.height = 0;
-            if (!blob || activeCropIndex < 0) return;
-            if (activeFlattenedUrl) URL.revokeObjectURL(activeFlattenedUrl);
-            activeFlattenedUrl = URL.createObjectURL(blob);
-            if (cropFlattenEl.checked) {
-              cropPreviewImg.src = activeFlattenedUrl;
-            }
-          },
-          "image/jpeg",
-          0.9
-        );
-      })
-      .catch(() => {});
   }
 
   function openCropModal(idx) {
@@ -820,22 +755,17 @@
     if (!file) return;
     activeCropIndex = idx;
     if (activeCropUrl) URL.revokeObjectURL(activeCropUrl);
-    if (activeFlattenedUrl) {
-      URL.revokeObjectURL(activeFlattenedUrl);
-      activeFlattenedUrl = null;
-    }
     activeCropUrl = URL.createObjectURL(file);
 
     const existing = cropMap.get(file);
     currentCrop = existing
-      ? { top: existing.top, bottom: existing.bottom, left: existing.left, right: existing.right, angle: existing.angle || 0, flatten: Boolean(existing.flatten) }
-      : { top: 0, bottom: 0, left: 0, right: 0, angle: 0, flatten: false };
+      ? { top: existing.top, bottom: existing.bottom, left: existing.left, right: existing.right, angle: existing.angle || 0 }
+      : { top: 0, bottom: 0, left: 0, right: 0, angle: 0 };
 
     syncCropToolbar();
     renderCropGallery();
     cropPreviewImg.onload = () => updateCropOverlay();
     cropPreviewImg.src = activeCropUrl;
-    if (currentCrop.flatten) syncCropPreviewFlatten();
     cropModal.classList.remove("hidden");
   }
 
@@ -847,10 +777,6 @@
     if (activeCropUrl) {
       URL.revokeObjectURL(activeCropUrl);
       activeCropUrl = null;
-    }
-    if (activeFlattenedUrl) {
-      URL.revokeObjectURL(activeFlattenedUrl);
-      activeFlattenedUrl = null;
     }
     galleryUrls.forEach((u) => URL.revokeObjectURL(u));
     galleryUrls = [];
@@ -1083,15 +1009,6 @@
     currentCrop.angle = ((currentCrop.angle || 0) + 90) % 360;
     syncCropToolbar();
   });
-  cropAlignBtn.addEventListener("click", () => {
-    if (!cropPreviewImg.naturalWidth) return;
-    currentCrop.angle = detectSkewAngle(cropPreviewImg, currentCrop);
-    syncCropToolbar();
-  });
-  cropFlattenEl.addEventListener("change", () => {
-    currentCrop.flatten = cropFlattenEl.checked;
-    syncCropPreviewFlatten();
-  });
   cropPrevBtn.addEventListener("click", () => {
     if (activeCropIndex > 0) {
       saveActiveCrop();
@@ -1116,7 +1033,7 @@
     updateCropOverlay();
   });
   cropResetBtn.addEventListener("click", () => {
-    currentCrop = { top: 0, bottom: 0, left: 0, right: 0, angle: 0, flatten: false };
+    currentCrop = { top: 0, bottom: 0, left: 0, right: 0, angle: 0 };
     syncCropToolbar();
     updateCropOverlay();
   });
