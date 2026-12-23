@@ -168,9 +168,11 @@ body {
 }
 
 .results-section {
-  margin-top: 20px;
-  padding-top: 16px;
-  border-top: 1px solid var(--border);
+  grid-column: 1 / -1;
+}
+
+.results-header {
+  margin-top: 0;
 }
 
 .results-header h2 {

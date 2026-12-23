@@ -11,7 +11,7 @@
     <link rel="icon" type="image/svg+xml" href="icon.svg" />
     <link rel="apple-touch-icon" href="icon.svg" />
     <link rel="manifest" href="manifest.webmanifest" />
-    <link rel="stylesheet" href="styles.css?v=9" />
+    <link rel="stylesheet" href="styles.css?v=10" />
     <!-- Client-side OCR, PDF generation, and ZIP bundling (no server needed) -->
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js" defer></script>
@@ -54,17 +54,6 @@
         </div>
 
         <ul id="fileList" class="file-list" aria-live="polite"></ul>
-
-        <div id="resultsSection" class="results-section hidden">
-          <div class="results-header">
-            <h2>Generated PDFs</h2>
-            <div class="results-actions">
-              <button id="clearResultsBtn" type="button" class="btn btn-ghost btn-sm">Clear</button>
-              <button id="downloadAllBtn" type="button" class="btn btn-secondary btn-sm">Download All</button>
-            </div>
-          </div>
-          <ul id="resultsList" class="results-list"></ul>
-        </div>
       </section>
 
       <!-- Right panel: Settings & action -->
@@ -137,6 +126,17 @@
           <p id="statusText" class="status-text"></p>
         </div>
       </aside>
+
+      <section id="resultsSection" class="panel results-section hidden" aria-label="Generated PDFs">
+        <div class="results-header">
+          <h2>Generated PDFs</h2>
+          <div class="results-actions">
+            <button id="clearResultsBtn" type="button" class="btn btn-ghost btn-sm">Clear</button>
+            <button id="downloadAllBtn" type="button" class="btn btn-secondary btn-sm">Download All</button>
+          </div>
+        </div>
+        <ul id="resultsList" class="results-list"></ul>
+      </section>
     </main>
 
     <footer class="app-footer">
