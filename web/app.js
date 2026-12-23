@@ -5,6 +5,7 @@
     extractDate,
     extractVendor,
     extractTotal,
+    extractCurrency,
     generateFilename: buildFilename,
   } = window.ReceiptParser;
 
@@ -128,8 +129,8 @@
     return `${y}-${m}-${d}`;
   }
 
-  function generateFilename(date, vendor, total, pattern, index) {
-    return buildFilename(date, vendor, total, pattern, index, todayISO());
+  function generateFilename(date, vendor, total, pattern, index, currency = "EUR") {
+    return buildFilename(date, vendor, total, pattern, index, todayISO(), currency);
   }
 
   // ── Image loading & compression ────────────────────────────────────
@@ -500,6 +501,7 @@
           let date = null;
           let vendor = "Receipt";
           let amount = null;
+          let currency = "EUR";
 
           if (worker) {
             setProgress(basePct + 2, `Running OCR (${i + 1}/${total}): ${file.name}`);
@@ -513,6 +515,7 @@
             date = extractDate(firstText);
             vendor = extractVendor(firstText);
             amount = extractTotal(firstText);
+            currency = extractCurrency(firstText);
 
             // Pass 2: fallback to SINGLE_BLOCK (PSM 6) if date or total is missing
             if ((!date || !amount) && window.Tesseract.PSM?.SINGLE_BLOCK != null) {
@@ -520,7 +523,10 @@
               await worker.setParameters({ tessedit_pageseg_mode: window.Tesseract.PSM.SINGLE_BLOCK });
               const secondText = (await worker.recognize(ocrCanvas)).data.text || "";
               if (!date) date = extractDate(secondText);
-              if (!amount) amount = extractTotal(secondText);
+              if (!amount) {
+                amount = extractTotal(secondText);
+                currency = extractCurrency(secondText);
+              }
               if (vendor === "Receipt") vendor = extractVendor(secondText);
             }
           }
@@ -535,7 +541,8 @@
               vendor,
               amount,
               config.filenamePattern,
-              i + 1
+              i + 1,
+              currency
             );
             const pdfBytes = await buildPdf([compressed], config.dpi);
             generatedOutputs.push({ filename, bytes: pdfBytes });

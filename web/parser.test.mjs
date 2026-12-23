@@ -126,6 +126,13 @@ describe("sanitizeFilename & generateFilename", () => {
     );
   });
 
+  it("builds filename with USD currency when specified", () => {
+    assert.equal(
+      generateFilename("2019-02-11", "East Repair Inc.", "154.06", "{date}_{vendor}_{total}", 1, "2026-12-23", "USD"),
+      "2019-02-11_East_Repair_Inc._154.06USD.pdf"
+    );
+  });
+
   it("uses fallback date and index when missing", () => {
     assert.equal(
       generateFilename(null, "My Shop", null, "{date}_{vendor}_{total}", 7, "2026-12-23"),

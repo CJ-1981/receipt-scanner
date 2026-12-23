@@ -115,15 +115,23 @@
     return null;
   }
 
+  function extractCurrency(text) {
+    if (!text) return "EUR";
+    if (/(?:\$|USD)\s*\d|\d\s*(?:\$|USD)/i.test(text)) return "USD";
+    if (/(?:CHF|Fr\.?)\s*\d|\d\s*(?:CHF|Fr\.?)/i.test(text)) return "CHF";
+    if (/(?:£|GBP)\s*\d|\d\s*(?:£|GBP)/i.test(text)) return "GBP";
+    return "EUR";
+  }
+
   function sanitizeFilename(name) {
     return name.replace(/[<>:"/\\|?*]/g, "_");
   }
 
-  function generateFilename(date, vendor, total, pattern, index, todayStr) {
+  function generateFilename(date, vendor, total, pattern, index, todayStr, currency = "EUR") {
     const datePart = date || todayStr;
     const vendorPart = vendor.slice(0, 20).replace(/\s+/g, "_");
     const totalPart = total
-      ? `${total}EUR`
+      ? `${total}${currency}`
       : `Re${String(index).padStart(3, "0")}`;
     const name = pattern
       .replaceAll("{date}", datePart)
@@ -137,6 +145,7 @@
     extractDate,
     extractVendor,
     extractTotal,
+    extractCurrency,
     sanitizeFilename,
     generateFilename,
   };
