@@ -451,7 +451,7 @@
     downloadAllBtn.disabled = valid.length === 0;
     downloadAllBtn.textContent = valid.length > 1 ? "Download ZIP" : "Download PDF";
 
-    for (const out of generatedOutputs) {
+    generatedOutputs.forEach((out, idx) => {
       const li = document.createElement("li");
       li.className = out.error ? "result-item error" : "result-item";
 
@@ -479,24 +479,41 @@
         sub.textContent = formatBytes(out.bytes.byteLength);
         meta.append(input, sub);
 
+        const actions = document.createElement("div");
+        actions.className = "file-actions";
+
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "btn btn-secondary btn-sm";
         btn.textContent = "Download";
         btn.addEventListener("click", () => triggerDownload(out.bytes, out.filename));
 
-        li.append(meta, btn);
+        const rm = document.createElement("button");
+        rm.type = "button";
+        rm.className = "btn btn-ghost btn-sm";
+        rm.textContent = "Remove";
+        rm.addEventListener("click", () => {
+          generatedOutputs.splice(idx, 1);
+          renderResults();
+        });
+
+        actions.append(btn, rm);
+        li.append(meta, actions);
       }
 
       resultsList.appendChild(li);
-    }
+    });
   }
 
-  function setProgress(pct, text) {
+  function setProgress(pct, text, showTrack = true) {
     const clamped = Math.round(Math.max(0, Math.min(100, pct)));
     progressWrap.classList.remove("hidden");
     progressBar.style.width = `${clamped}%`;
-    progressBar.parentElement?.setAttribute("aria-valuenow", String(clamped));
+    const track = progressBar.parentElement;
+    if (track) {
+      track.classList.toggle("hidden", !showTrack);
+      track.setAttribute("aria-valuenow", String(clamped));
+    }
     statusText.textContent = text;
   }
 
@@ -652,7 +669,7 @@
       }
 
       if (abortRequested) {
-        setProgress(0, `Conversion aborted (${generatedOutputs.filter((o) => !o.error).length} PDF(s) ready).`);
+        setProgress(0, `Conversion aborted (${generatedOutputs.filter((o) => !o.error).length} PDF(s) ready).`, false);
         renderResults();
       } else {
         if (config.pdfMode === "combined" && combinedItems.length > 0) {
@@ -664,7 +681,7 @@
           });
         }
 
-        setProgress(100, `Done — generated ${generatedOutputs.filter((o) => !o.error).length} PDF(s).`);
+        setProgress(100, `Done — generated ${generatedOutputs.filter((o) => !o.error).length} PDF(s).`, false);
         renderResults();
         if (generatedOutputs.length > 0) {
           const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -1255,7 +1272,17 @@
     }
   });
 
+  function syncOsShortcuts() {
+    const isApple = /(Mac|iPhone|iPad|iPod)/i.test(navigator.platform || navigator.userAgent || "");
+    const mod = isApple ? "⌘" : "Ctrl+";
+    document.querySelectorAll("[data-shortcut-mod]").forEach((el) => {
+      const key = el.dataset.shortcutMod === "Enter" ? "↵" : el.dataset.shortcutMod;
+      el.textContent = `${mod}${key}`;
+    });
+  }
+
   initTheme();
+  syncOsShortcuts();
   loadSettings();
   syncPresetChips();
   renderQueue();
