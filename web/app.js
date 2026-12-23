@@ -497,10 +497,12 @@
     el.addEventListener("change", saveSettings);
   });
   function syncPresetChips() {
-    const dpi = String(dpiEl.value);
-    const quality = String(jpegQualityEl.value);
+    const dpi = Number(dpiEl.value);
+    const quality = Number(jpegQualityEl.value);
     presetChips.forEach((chip) => {
-      const match = chip.dataset.dpi === dpi && chip.dataset.quality === quality;
+      const match =
+        dpi === Number(chip.dataset.dpi) &&
+        quality === Number(chip.dataset.quality);
       chip.classList.toggle("active", match);
       chip.setAttribute("aria-pressed", String(match));
     });
