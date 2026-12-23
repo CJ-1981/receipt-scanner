@@ -22,6 +22,7 @@
   const dpiValueEl = document.getElementById("dpiValue");
   const jpegQualityEl = document.getElementById("jpegQuality");
   const qualityValueEl = document.getElementById("qualityValue");
+  const presetChips = Array.from(document.querySelectorAll(".chip[data-dpi][data-quality]"));
   const filenamePatternEl = document.getElementById("filenamePattern");
   const progressWrap = document.getElementById("progressWrap");
   const progressBar = document.getElementById("progressBar");
@@ -447,12 +448,35 @@
   [pdfModeEl, colorModeEl, ocrEngineEl, filenamePatternEl].forEach((el) => {
     el.addEventListener("change", saveSettings);
   });
+  function syncPresetChips() {
+    const dpi = String(dpiEl.value);
+    const quality = String(jpegQualityEl.value);
+    presetChips.forEach((chip) => {
+      const match = chip.dataset.dpi === dpi && chip.dataset.quality === quality;
+      chip.classList.toggle("active", match);
+      chip.setAttribute("aria-pressed", String(match));
+    });
+  }
+
+  presetChips.forEach((chip) => {
+    chip.addEventListener("click", () => {
+      dpiEl.value = chip.dataset.dpi;
+      jpegQualityEl.value = chip.dataset.quality;
+      dpiValueEl.textContent = dpiEl.value;
+      qualityValueEl.textContent = jpegQualityEl.value;
+      syncPresetChips();
+      saveSettings();
+    });
+  });
+
   dpiEl.addEventListener("input", () => {
     dpiValueEl.textContent = dpiEl.value;
+    syncPresetChips();
     saveSettings();
   });
   jpegQualityEl.addEventListener("input", () => {
     qualityValueEl.textContent = jpegQualityEl.value;
+    syncPresetChips();
     saveSettings();
   });
 
@@ -483,5 +507,6 @@
   });
 
   loadSettings();
+  syncPresetChips();
   renderQueue();
 })();

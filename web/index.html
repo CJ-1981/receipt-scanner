@@ -4,13 +4,13 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Receipt Scanner → PDF</title>
-    <link rel="stylesheet" href="styles.css?v=2" />
+    <link rel="stylesheet" href="styles.css?v=3" />
     <!-- Client-side OCR, PDF generation, and ZIP bundling (no server needed) -->
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" defer></script>
     <script src="parser.js?v=2" defer></script>
-    <script src="app.js?v=3" defer></script>
+    <script src="app.js?v=4" defer></script>
   </head>
   <body>
     <header class="app-header">
@@ -79,6 +79,15 @@
             <option value="none">None (skip OCR)</option>
           </select>
         </label>
+
+        <div class="field">
+          <span>Quality preset</span>
+          <div class="chip-group" role="group" aria-label="Quality presets">
+            <button type="button" class="chip" data-dpi="150" data-quality="35">Low</button>
+            <button type="button" class="chip active" data-dpi="200" data-quality="50">Medium</button>
+            <button type="button" class="chip" data-dpi="300" data-quality="80">Best</button>
+          </div>
+        </div>
 
         <label class="field">
           <span>Target DPI <strong id="dpiValue">200</strong></span>
