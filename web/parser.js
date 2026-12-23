@@ -20,10 +20,10 @@
     /(?<!\d)(\d{2})\s*[./\-]\s*(\d{2})\s*[./\-]\s*(\d{2})(?!\d)/g,
   ];
 
-  // Word boundaries exclude "Zwischensumme" / "SUBTOTAL"; supports thousands separators (1.234,56 / 1,234.56)
+  // Word boundaries exclude "Zwischensumme" / "SUBTOTAL"; supports thousands separators and 1-2 decimals (e.g. "Total 16.5")
   const TOTAL_PATTERNS = [
-    /\b(?:GESAMT|SUMME|BETRAG|TOTAL|Endbetrag)\s*:?\s*(?:€|EUR|CHF|Fr\.?|USD|\$)?\s*(\d{1,3}(?:[.,]\d{3})*[.,]\d{2}|\d+[.,]\d{2})/i,
-    /\b(?:zu\s+zahlen|Bar)\s*:?\s*(?:€|EUR|CHF|Fr\.?|USD|\$)?\s*(\d{1,3}(?:[.,]\d{3})*[.,]\d{2}|\d+[.,]\d{2})/i,
+    /\b(?:GESAMT|SUMME|BETRAG|TOTAL|Endbetrag)\s*:?\s*(?:€|EUR|CHF|Fr\.?|USD|\$)?\s*(\d{1,3}(?:[.,]\d{3})*[.,]\d{1,2}|\d+[.,]\d{1,2})/i,
+    /\b(?:zu\s+zahlen|Bar)\s*:?\s*(?:€|EUR|CHF|Fr\.?|USD|\$)?\s*(\d{1,3}(?:[.,]\d{3})*[.,]\d{1,2}|\d+[.,]\d{1,2})/i,
   ];
 
   function extractDate(text) {

@@ -79,6 +79,10 @@ describe("extractTotal", () => {
     assert.equal(extractTotal("TOTAL: $19.99"), "19.99");
   });
 
+  it("handles 1-decimal total without currency (Total 16.5)", () => {
+    assert.equal(extractTotal("Total 16.5\nCash 20.0\nChange 3.5"), "16.5");
+  });
+
   it("returns null when no total keyword matches", () => {
     assert.equal(extractTotal("7 x EUR 2,00 = EUR 14,00"), null);
     assert.equal(extractTotal(""), null);
