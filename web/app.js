@@ -39,6 +39,10 @@
   const cropAutoBtn = document.getElementById("cropAutoBtn");
   const cropResetBtn = document.getElementById("cropResetBtn");
   const cropApplyBtn = document.getElementById("cropApplyBtn");
+  const themeToggleBtn = document.getElementById("themeToggleBtn");
+  const themeIcon = document.getElementById("themeIcon");
+  const themeLabel = document.getElementById("themeLabel");
+  const THEME_KEY = "receipt_scanner_theme_v1";
 
   /** @type {File[]} */
   let queuedFiles = [];
@@ -782,6 +786,43 @@
     renderQueue();
   });
 
+  // ── Theme toggle ───────────────────────────────────────────────────
+
+  function applyTheme(theme) {
+    document.documentElement.setAttribute("data-theme", theme);
+    const isDark = theme === "dark";
+    themeIcon.textContent = isDark ? "☀️" : "🌙";
+    themeLabel.textContent = isDark ? "Light" : "Dark";
+    themeToggleBtn.setAttribute(
+      "aria-label",
+      isDark ? "Switch to light theme" : "Switch to dark theme"
+    );
+  }
+
+  function initTheme() {
+    let saved = null;
+    try {
+      saved = localStorage.getItem(THEME_KEY);
+    } catch {
+      // ignore
+    }
+    const prefersDark =
+      window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+    applyTheme(saved === "dark" || saved === "light" ? saved : prefersDark ? "dark" : "light");
+  }
+
+  themeToggleBtn.addEventListener("click", () => {
+    const current = document.documentElement.getAttribute("data-theme");
+    const next = current === "dark" ? "light" : "dark";
+    applyTheme(next);
+    try {
+      localStorage.setItem(THEME_KEY, next);
+    } catch {
+      // ignore
+    }
+  });
+
+  initTheme();
   loadSettings();
   syncPresetChips();
   renderQueue();
