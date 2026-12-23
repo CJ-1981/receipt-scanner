@@ -916,20 +916,21 @@
       closeCropModal();
     }
   });
-  function detectReceiptBounds(img) {
+  function detectReceiptBounds(img, angleDeg = 0) {
     const nw = img.naturalWidth;
     const nh = img.naturalHeight;
     if (!nw || !nh) return { top: 0, bottom: 0, left: 0, right: 0 };
 
-    const { width, height } = _fitDimensions(nw, nh, 360);
-    const canvas = document.createElement("canvas");
-    canvas.width = width;
-    canvas.height = height;
-    const ctx = canvas.getContext("2d");
-    ctx.drawImage(img, 0, 0, width, height);
-    const data = ctx.getImageData(0, 0, width, height).data;
-    canvas.width = 0;
-    canvas.height = 0;
+    const base = _drawCroppedRotated(
+      img,
+      { top: 0, bottom: 0, left: 0, right: 0, angle: angleDeg, flatten: false },
+      360
+    );
+    const width = base.width;
+    const height = base.height;
+    const data = base.getContext("2d").getImageData(0, 0, width, height).data;
+    base.width = 0;
+    base.height = 0;
 
     // Sample outer 4% border to estimate background luminance
     const borderSamples = [];
@@ -1072,7 +1073,7 @@
   cropCloseBtn.addEventListener("click", closeCropModal);
   cropAutoBtn.addEventListener("click", () => {
     if (!cropPreviewImg.naturalWidth) return;
-    const bounds = detectReceiptBounds(cropPreviewImg);
+    const bounds = detectReceiptBounds(cropPreviewImg, Number(currentCrop.angle) || 0);
     currentCrop = { ...currentCrop, ...bounds };
     updateCropOverlay();
   });
