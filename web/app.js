@@ -736,13 +736,15 @@
   function saveActiveCrop() {
     const file = queuedFiles[activeCropIndex];
     if (!file) return;
+    // Always sync from the angle slider if user moved it without firing input yet
+    const angle = Number(currentCrop.angle) || 0;
     cropMap.set(file, {
       top: Math.round(currentCrop.top),
       bottom: Math.round(currentCrop.bottom),
       left: Math.round(currentCrop.left),
       right: Math.round(currentCrop.right),
-      angle: Number(currentCrop.angle) || 0,
-      flatten: Boolean(currentCrop.flatten),
+      angle,
+      flatten: Boolean(cropFlattenEl.checked),
     });
   }
 
@@ -938,10 +940,12 @@
     };
   }
 
-  cropAngleEl.addEventListener("input", () => {
+  function _onAngleInput() {
     currentCrop.angle = Number(cropAngleEl.value);
     syncCropToolbar();
-  });
+  }
+  cropAngleEl.addEventListener("input", _onAngleInput);
+  cropAngleEl.addEventListener("change", _onAngleInput);
   cropRotLeftBtn.addEventListener("click", () => {
     currentCrop.angle = ((currentCrop.angle || 0) - 90) % 360;
     syncCropToolbar();
