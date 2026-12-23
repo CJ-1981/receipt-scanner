@@ -814,6 +814,7 @@
       const newLeft = _clamp(startCrop.left + dx, 0, 100 - boxW);
       const newTop = _clamp(startCrop.top + dy, 0, 100 - boxH);
       currentCrop = {
+        ...currentCrop,
         top: newTop,
         bottom: 100 - newTop - boxH,
         left: newLeft,
@@ -825,7 +826,7 @@
       const y1 = Math.min(startPt.y, pt.y);
       const y2 = Math.max(startPt.y, pt.y);
       if (x2 - x1 >= MIN_CROP_PCT && y2 - y1 >= MIN_CROP_PCT) {
-        currentCrop = { top: y1, bottom: 100 - y2, left: x1, right: 100 - x2 };
+        currentCrop = { ...currentCrop, top: y1, bottom: 100 - y2, left: x1, right: 100 - x2 };
       }
     } else {
       // Corner resize (nw, ne, sw, se)
@@ -834,7 +835,7 @@
       if (mode.includes("s")) bottom = _clamp(startCrop.bottom - dy, 0, 100 - top - MIN_CROP_PCT);
       if (mode.includes("w")) left = _clamp(startCrop.left + dx, 0, 100 - right - MIN_CROP_PCT);
       if (mode.includes("e")) right = _clamp(startCrop.right - dx, 0, 100 - left - MIN_CROP_PCT);
-      currentCrop = { top, bottom, left, right };
+      currentCrop = { ...currentCrop, top, bottom, left, right };
     }
     updateCropOverlay();
   });
