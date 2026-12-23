@@ -31,9 +31,27 @@
   const resultsList = document.getElementById("resultsList");
   const clearResultsBtn = document.getElementById("clearResultsBtn");
   const downloadAllBtn = document.getElementById("downloadAllBtn");
+  const cropModal = document.getElementById("cropModal");
+  const cropPreviewImg = document.getElementById("cropPreviewImg");
+  const cropOverlay = document.getElementById("cropOverlay");
+  const cropTopEl = document.getElementById("cropTop");
+  const cropBottomEl = document.getElementById("cropBottom");
+  const cropLeftEl = document.getElementById("cropLeft");
+  const cropRightEl = document.getElementById("cropRight");
+  const cropTopVal = document.getElementById("cropTopVal");
+  const cropBottomVal = document.getElementById("cropBottomVal");
+  const cropLeftVal = document.getElementById("cropLeftVal");
+  const cropRightVal = document.getElementById("cropRightVal");
+  const cropCloseBtn = document.getElementById("cropCloseBtn");
+  const cropResetBtn = document.getElementById("cropResetBtn");
+  const cropApplyBtn = document.getElementById("cropApplyBtn");
 
   /** @type {File[]} */
   let queuedFiles = [];
+  /** @type {WeakMap<File, { top: number, bottom: number, left: number, right: number }>} */
+  const cropMap = new WeakMap();
+  let activeCropIndex = -1;
+  let activeCropUrl = null;
   /** @type {{ filename: string, bytes: Uint8Array, error?: string }[]} */
   let generatedOutputs = [];
   let isProcessing = false;
