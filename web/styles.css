@@ -306,6 +306,17 @@ body {
   border-color: var(--accent);
 }
 
+.chip:active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  transform: scale(0.97);
+}
+
+.chip:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 .chip.active {
   background: var(--accent);
   border-color: var(--accent);
