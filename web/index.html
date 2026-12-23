@@ -10,7 +10,7 @@
     <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" defer></script>
     <script src="parser.js?v=2" defer></script>
-    <script src="app.js?v=20" defer></script>
+    <script src="app.js?v=21" defer></script>
   </head>
   <body>
     <header class="app-header">
@@ -119,7 +119,7 @@
           <small class="hint">Placeholders: <code>{date}</code>, <code>{vendor}</code>, <code>{total}</code></small>
         </label>
 
-        <button id="startBtn" type="button" class="btn btn-primary" disabled>
+        <button id="startBtn" type="button" class="btn btn-primary" disabled title="Convert to PDF (⌘/Ctrl + Enter)" aria-keyshortcuts="Meta+Enter Control+Enter">
           Convert to PDF
         </button>
 
@@ -133,7 +133,7 @@
     </main>
 
     <footer class="app-footer">
-      <span>Receipt Scanner Web v0.2.0 · Build 2026-12-23</span>
+      <span>Receipt Scanner Web v0.2.0 · Build 2026-12-23 · Shortcuts: ⌘/Ctrl+O Open, ⌘/Ctrl+Enter Convert · Crop: ←/→ Prev/Next, [/] ±90°, A Auto Crop, R Reset, Esc Close</span>
     </footer>
 
     <!-- Crop Modal -->
@@ -173,13 +173,13 @@
 
         <div class="modal-actions modal-actions-split">
           <div class="modal-nav">
-            <button id="cropPrevBtn" type="button" class="btn btn-ghost btn-sm">← Prev</button>
-            <button id="cropNextBtn" type="button" class="btn btn-ghost btn-sm">Next →</button>
+            <button id="cropPrevBtn" type="button" class="btn btn-ghost btn-sm" title="Previous receipt (←)" aria-keyshortcuts="ArrowLeft">← Prev</button>
+            <button id="cropNextBtn" type="button" class="btn btn-ghost btn-sm" title="Next receipt (→)" aria-keyshortcuts="ArrowRight">Next →</button>
           </div>
           <div class="modal-btns">
-            <button id="cropAutoBtn" type="button" class="btn btn-secondary btn-sm">Auto Crop</button>
-            <button id="cropResetBtn" type="button" class="btn btn-ghost btn-sm">Reset</button>
-            <button id="cropApplyBtn" type="button" class="btn btn-primary btn-sm">Apply</button>
+            <button id="cropAutoBtn" type="button" class="btn btn-secondary btn-sm" title="Auto Crop (A)" aria-keyshortcuts="a">Auto Crop</button>
+            <button id="cropResetBtn" type="button" class="btn btn-ghost btn-sm" title="Reset crop and angle (R)" aria-keyshortcuts="r">Reset</button>
+            <button id="cropApplyBtn" type="button" class="btn btn-primary btn-sm" title="Apply and close (Enter)" aria-keyshortcuts="Enter">Apply</button>
           </div>
         </div>
       </div>

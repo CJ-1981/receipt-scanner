@@ -855,10 +855,54 @@
     if (!cropModal.classList.contains("hidden")) updateCropOverlay();
   });
   window.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !cropModal.classList.contains("hidden")) {
-      saveActiveCrop();
-      closeCropModal();
-      renderQueue();
+    const target = e.target;
+    const isTyping =
+      target &&
+      (target.tagName === "INPUT" ||
+        target.tagName === "TEXTAREA" ||
+        target.tagName === "SELECT" ||
+        target.isContentEditable);
+    const mod = e.metaKey || e.ctrlKey;
+    const modalOpen = !cropModal.classList.contains("hidden");
+
+    if (modalOpen) {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        saveActiveCrop();
+        closeCropModal();
+        renderQueue();
+      } else if (e.key === "Enter" && !isTyping) {
+        e.preventDefault();
+        cropApplyBtn.click();
+      } else if (e.key === "ArrowLeft" && !isTyping && !cropPrevBtn.disabled) {
+        e.preventDefault();
+        cropPrevBtn.click();
+      } else if (e.key === "ArrowRight" && !isTyping && !cropNextBtn.disabled) {
+        e.preventDefault();
+        cropNextBtn.click();
+      } else if (e.key === "[" && !isTyping) {
+        e.preventDefault();
+        cropRotLeftBtn.click();
+      } else if (e.key === "]" && !isTyping) {
+        e.preventDefault();
+        cropRotRightBtn.click();
+      } else if ((e.key === "a" || e.key === "A") && !isTyping && !mod) {
+        e.preventDefault();
+        cropAutoBtn.click();
+      } else if ((e.key === "r" || e.key === "R") && !isTyping && !mod) {
+        e.preventDefault();
+        cropResetBtn.click();
+      }
+      return;
+    }
+
+    // Global shortcuts (outside modal)
+    if (mod && e.key === "Enter" && !startBtn.disabled) {
+      e.preventDefault();
+      startBtn.click();
+    } else if (mod && (e.key === "o" || e.key === "O")) {
+      e.preventDefault();
+      fileInput.click();
     }
   });
   function detectReceiptBounds(img, angleDeg = 0) {
