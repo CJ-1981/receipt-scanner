@@ -42,6 +42,7 @@
   const cropAngleVal = document.getElementById("cropAngleVal");
   const cropRotLeftBtn = document.getElementById("cropRotLeftBtn");
   const cropRotRightBtn = document.getElementById("cropRotRightBtn");
+  const cropAlignBtn = document.getElementById("cropAlignBtn");
   const cropFlattenEl = document.getElementById("cropFlatten");
   const cropPrevBtn = document.getElementById("cropPrevBtn");
   const cropNextBtn = document.getElementById("cropNextBtn");
@@ -197,7 +198,7 @@
 
     for (let i = 0; i < d.length; i += 4) {
       const lumBg = Math.max(40, 0.299 * bgData[i] + 0.587 * bgData[i + 1] + 0.114 * bgData[i + 2]);
-      const scale = 245 / lumBg;
+      const scale = 235 / lumBg;
       d[i] = Math.min(255, Math.round(d[i] * scale));
       d[i + 1] = Math.min(255, Math.round(d[i + 1] * scale));
       d[i + 2] = Math.min(255, Math.round(d[i + 2] * scale));
@@ -273,9 +274,10 @@
     if (config.colorMode === "grayscale" || config.colorMode === "black_and_white") {
       const imageData = ctx.getImageData(0, 0, width, height);
       const data = imageData.data;
+      const bwThreshold = crop?.flatten ? 190 : 128;
       for (let i = 0; i < data.length; i += 4) {
         const lum = Math.round(0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]);
-        const val = config.colorMode === "black_and_white" ? (lum < 128 ? 0 : 255) : lum;
+        const val = config.colorMode === "black_and_white" ? (lum < bwThreshold ? 0 : 255) : lum;
         data[i] = val;
         data[i + 1] = val;
         data[i + 2] = val;
@@ -944,8 +946,58 @@
     currentCrop.angle = ((currentCrop.angle || 0) - 90) % 360;
     syncCropToolbar();
   });
+  function detectSkewAngle(img, crop) {
+    const base = _drawCroppedRotated(img, { ...crop, angle: 0, flatten: false }, 220);
+    const w = base.width;
+    const h = base.height;
+    const bCtx = base.getContext("2d");
+    const d = bCtx.getImageData(0, 0, w, h).data;
+    base.width = 0; base.height = 0;
+
+    // Collect dark ink pixel coordinates (relative to center)
+    const pts = [];
+    for (let y = 0; y < h; y += 2) {
+      for (let x = 0; x < w; x += 2) {
+        const i = (y * w + x) * 4;
+        const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+        if (lum < 130) pts.push([x - w / 2, y - h / 2]);
+      }
+    }
+    if (pts.length < 40) return 0;
+
+    let bestAngle = 0;
+    let bestScore = -1;
+    const bins = new Uint32Array(h + 40);
+    for (let a = -10; a <= 10; a += 0.5) {
+      const rad = (a * Math.PI) / 180;
+      const sin = Math.sin(rad);
+      const cos = Math.cos(rad);
+      bins.fill(0);
+      for (let k = 0; k < pts.length; k++) {
+        const ry = Math.round(pts[k][0] * sin + pts[k][1] * cos + h / 2 + 20);
+        if (ry >= 0 && ry < bins.length) bins[ry]++;
+      }
+      // Sum of squared row counts peaks when text lines are horizontal
+      let score = 0;
+      for (let i = 0; i < bins.length; i++) {
+        const c = bins[i];
+        score += c * c;
+      }
+      if (score > bestScore) {
+        bestScore = score;
+        bestAngle = a;
+      }
+    }
+    return bestAngle;
+  }
+
   cropRotRightBtn.addEventListener("click", () => {
     currentCrop.angle = ((currentCrop.angle || 0) + 90) % 360;
+    syncCropToolbar();
+  });
+  cropAlignBtn.addEventListener("click", () => {
+    if (!cropPreviewImg.naturalWidth) return;
+    currentCrop.angle = detectSkewAngle(cropPreviewImg, currentCrop);
     syncCropToolbar();
   });
   cropFlattenEl.addEventListener("change", () => {
