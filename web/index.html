@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Receipt Scanner → PDF</title>
+    <link rel="stylesheet" href="styles.css?v=9" />
+    <!-- Client-side OCR, PDF generation, and ZIP bundling (no server needed) -->
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" defer></script>
+    <script src="parser.js?v=2" defer></script>
+    <script src="app.js?v=22" defer></script>
+  </head>
+  <body>
+    <header class="app-header">
+      <div>
+        <h1>Receipt Scanner → PDF</h1>
+        <p class="subtitle">
+          100% browser-based — your receipts never leave your device.
+        </p>
+      </div>
+      <button id="themeToggleBtn" type="button" class="btn btn-ghost btn-sm theme-toggle" aria-label="Switch to dark theme">
+        <span id="themeIcon" aria-hidden="true">🌙</span>
+        <span id="themeLabel">Dark</span>
+      </button>
+    </header>
+
+    <main class="layout">
+      <!-- Left panel: Drop zone & file queue -->
+      <section class="panel panel-left">
+        <div id="dropZone" class="drop-zone" tabindex="0" role="button" aria-label="Drop receipt images or click to select">
+          <div class="drop-zone-icon" aria-hidden="true">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 2v20l3-2 3 2 2-2 2 2 3-2 3 2V2l-3 2-3-2-2 2-2-2-3 2-3-2Z"/>
+              <path d="M8 8h8M8 12h8M8 16h5"/>
+            </svg>
+          </div>
+          <p class="drop-zone-title">Drop receipt images here</p>
+          <p class="drop-zone-hint">JPG, PNG, WEBP, BMP, TIFF — or click to browse</p>
+          <input id="fileInput" type="file" accept="image/*" multiple hidden />
+        </div>
+
+        <div class="queue-header">
+          <span id="fileCount">0 files selected</span>
+          <button id="clearBtn" type="button" class="btn btn-ghost btn-sm" disabled>Clear</button>
+        </div>
+
+        <ul id="fileList" class="file-list" aria-live="polite"></ul>
+
+        <div id="resultsSection" class="results-section hidden">
+          <div class="results-header">
+            <h2>Generated PDFs</h2>
+            <div class="results-actions">
+              <button id="clearResultsBtn" type="button" class="btn btn-ghost btn-sm">Clear</button>
+              <button id="downloadAllBtn" type="button" class="btn btn-secondary btn-sm">Download All</button>
+            </div>
+          </div>
+          <ul id="resultsList" class="results-list"></ul>
+        </div>
+      </section>
+
+      <!-- Right panel: Settings & action -->
+      <aside class="panel panel-right">
+        <h2>Settings</h2>
+
+        <label class="field">
+          <span>PDF mode</span>
+          <select id="pdfMode">
+            <option value="individual" selected>Individual (one PDF per receipt)</option>
+            <option value="combined">Combined (single multi-page PDF)</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>Color mode</span>
+          <select id="colorMode">
+            <option value="color">Color</option>
+            <option value="grayscale" selected>Grayscale</option>
+            <option value="black_and_white">Black &amp; White</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>OCR engine</span>
+          <select id="ocrEngine">
+            <option value="tesseract" selected>Tesseract.js (in-browser, deu+eng)</option>
+            <option value="none">None (skip OCR)</option>
+          </select>
+        </label>
+
+        <div class="field">
+          <span>Quality preset</span>
+          <div class="chip-group" role="group" aria-label="Quality presets">
+            <button type="button" class="chip" data-dpi="150" data-quality="35">Low</button>
+            <button type="button" class="chip active" data-dpi="200" data-quality="50">Medium</button>
+            <button type="button" class="chip" data-dpi="300" data-quality="80">Best</button>
+          </div>
+        </div>
+
+        <label class="field">
+          <span>Target DPI <strong id="dpiValue">200</strong></span>
+          <input id="dpi" type="range" min="70" max="600" step="10" value="200" />
+        </label>
+
+        <label class="field">
+          <span>JPEG quality <strong id="qualityValue">50</strong>%</span>
+          <input id="jpegQuality" type="range" min="10" max="100" step="5" value="50" />
+        </label>
+
+        <label class="field-toggle">
+          <input id="autoCropDefault" type="checkbox" />
+          <span>Auto-crop new images by default</span>
+        </label>
+
+        <label class="field">
+          <span>Filename pattern</span>
+          <input id="filenamePattern" type="text" value="{date}_{vendor}_{total}" />
+          <small class="hint">Placeholders: <code>{date}</code>, <code>{vendor}</code>, <code>{total}</code></small>
+        </label>
+
+        <button id="startBtn" type="button" class="btn btn-primary" disabled title="Convert to PDF (⌘/Ctrl + Enter)" aria-keyshortcuts="Meta+Enter Control+Enter">
+          Convert to PDF
+        </button>
+
+        <div id="progressWrap" class="progress-wrap hidden" aria-live="polite">
+          <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Conversion progress">
+            <div id="progressBar" class="progress-bar" style="width: 0%"></div>
+          </div>
+          <p id="statusText" class="status-text"></p>
+        </div>
+      </aside>
+    </main>
+
+    <footer class="app-footer">
+      <span>Receipt Scanner Web v0.2.0 · Build 2026-12-23 · Shortcuts: O Open, ⌘/Ctrl+Enter Convert · Crop: ←/→ Prev/Next, [/] ±90°, A Auto Crop, R Reset, Esc Close</span>
+    </footer>
+
+    <!-- Crop Modal -->
+    <div id="cropModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="cropModalTitle">
+      <div class="modal-card modal-card-wide">
+        <div class="modal-header">
+          <div class="modal-title-group">
+            <h2 id="cropModalTitle">Crop Receipt</h2>
+            <span id="cropCounter" class="file-sub"></span>
+          </div>
+          <button id="cropCloseBtn" type="button" class="btn btn-ghost btn-sm" aria-label="Close crop dialog">✕</button>
+        </div>
+
+        <div id="cropGallery" class="crop-gallery hidden" aria-label="Queued receipts"></div>
+
+        <div id="cropStage" class="crop-stage">
+          <img id="cropPreviewImg" alt="Receipt crop preview" draggable="false" />
+          <div id="cropOverlay" class="crop-overlay">
+            <span class="crop-handle nw" data-handle="nw" aria-label="Resize top-left corner"></span>
+            <span class="crop-handle ne" data-handle="ne" aria-label="Resize top-right corner"></span>
+            <span class="crop-handle sw" data-handle="sw" aria-label="Resize bottom-left corner"></span>
+            <span class="crop-handle se" data-handle="se" aria-label="Resize bottom-right corner"></span>
+          </div>
+        </div>
+        <p class="crop-hint">Drag corners to resize, drag inside to move, or drag anywhere to draw a new box.</p>
+
+        <div class="crop-toolbar">
+          <div class="rotate-control">
+            <button id="cropRotLeftBtn" type="button" class="btn btn-ghost btn-sm" title="Rotate 90° left">↺ 90°</button>
+            <label class="angle-label">
+              <span>Angle <strong id="cropAngleVal">0°</strong></span>
+              <input id="cropAngle" type="range" min="-15" max="15" step="0.5" value="0" />
+            </label>
+            <button id="cropRotRightBtn" type="button" class="btn btn-ghost btn-sm" title="Rotate 90° right">↻ 90°</button>
+          </div>
+        </div>
+
+        <div class="modal-actions modal-actions-split">
+          <div class="modal-nav">
+            <button id="cropPrevBtn" type="button" class="btn btn-ghost btn-sm" title="Previous receipt (←)" aria-keyshortcuts="ArrowLeft">← Prev</button>
+            <button id="cropNextBtn" type="button" class="btn btn-ghost btn-sm" title="Next receipt (→)" aria-keyshortcuts="ArrowRight">Next →</button>
+          </div>
+          <div class="modal-btns">
+            <button id="cropAutoBtn" type="button" class="btn btn-secondary btn-sm" title="Auto Crop (A)" aria-keyshortcuts="a">Auto Crop</button>
+            <button id="cropResetBtn" type="button" class="btn btn-ghost btn-sm" title="Reset crop and angle (R)" aria-keyshortcuts="r">Reset</button>
+            <button id="cropApplyBtn" type="button" class="btn btn-primary btn-sm" title="Apply and close (Enter)" aria-keyshortcuts="Enter">Apply</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

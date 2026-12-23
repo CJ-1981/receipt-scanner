@@ -1,0 +1,135 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+const {
+  extractDate,
+  extractVendor,
+  extractTotal,
+  sanitizeFilename,
+  generateFilename,
+} = require("./parser.js");
+
+describe("extractDate", () => {
+  it("parses DD.MM.YYYY", () => {
+    assert.equal(extractDate("Datum: 13.12.2026 16:38"), "2026-12-13");
+  });
+
+  it("parses DD/MM/YYYY", () => {
+    assert.equal(extractDate("13/12/2026 16:39 Uhr"), "2026-12-13");
+  });
+
+  it("parses DD.MM.YYYY with OCR space after dot", () => {
+    assert.equal(extractDate("Rech.Nr. 4572 30.07. 2007/ 13:29: 17"), "2007-07-30");
+  });
+
+  it("parses ISO YYYY-MM-DD", () => {
+    assert.equal(extractDate("Date: 2026-12-13"), "2026-12-13");
+  });
+
+  it("parses DD-MM-YY", () => {
+    assert.equal(extractDate("Date 05-08-24"), "2024-08-05");
+  });
+
+  it("skips invalid calendar dates and finds valid one", () => {
+    assert.equal(extractDate("Ref 31.02.2026 / Date 28.02.2026"), "2026-02-28");
+  });
+
+  it("returns null when no valid date exists", () => {
+    assert.equal(extractDate("No date here"), null);
+    assert.equal(extractDate(""), null);
+  });
+});
+
+describe("extractTotal", () => {
+  it("handles Summe: EUR with extra whitespace (Commerzbank deposit)", () => {
+    assert.equal(extractTotal("Summe:           EUR    30,50"), "30.50");
+  });
+
+  it("handles GESAMT with € symbol", () => {
+    assert.equal(extractTotal("GESAMT € 42,37"), "42.37");
+  });
+
+  it("handles TOTAL with dot decimal", () => {
+    assert.equal(extractTotal("Total: 19.99"), "19.99");
+  });
+
+  it("handles Endbetrag without separator", () => {
+    assert.equal(extractTotal("Endbetrag 12,50"), "12.50");
+  });
+
+  it("handles zu zahlen and Bar", () => {
+    assert.equal(extractTotal("zu zahlen: EUR 8,20"), "8.20");
+    assert.equal(extractTotal("Bar 15,00"), "15.00");
+  });
+
+  it("ignores Zwischensumme and SUBTOTAL", () => {
+    assert.equal(extractTotal("Zwischensumme: 10,00\nPfand: 0,25\nGESAMT: 10,25"), "10.25");
+    assert.equal(extractTotal("SUBTOTAL: 10.00\nTAX: 1.00\nTOTAL: 11.00"), "11.00");
+  });
+
+  it("handles thousands separators", () => {
+    assert.equal(extractTotal("GESAMT: 1.234,56"), "1234.56");
+    assert.equal(extractTotal("TOTAL: 1,234.56"), "1234.56");
+  });
+
+  it("handles CHF and USD totals", () => {
+    assert.equal(extractTotal("TOTAL CHF 24.50"), "24.50");
+    assert.equal(extractTotal("TOTAL: $19.99"), "19.99");
+  });
+
+  it("returns null when no total keyword matches", () => {
+    assert.equal(extractTotal("7 x EUR 2,00 = EUR 14,00"), null);
+    assert.equal(extractTotal(""), null);
+  });
+});
+
+describe("extractVendor", () => {
+  it("recognizes Commerzbank deposit receipt", () => {
+    const ocr = [
+      "aa Einzahlungsquittung:",
+      "Summe: EUR 30,50",
+      "13/12/2026 16:39 Uhr",
+      "Commerzbank AG",
+      "Commerzbank 00210598",
+    ].join("\n");
+    assert.equal(extractVendor(ocr), "Commerzbank AG");
+  });
+
+  it("recognizes known retailer from header line", () => {
+    assert.equal(extractVendor("EDEKA Center Musterstadt\n13.12.2026"), "EDEKA Center Musterstadt");
+  });
+
+  it("strips short lowercase OCR noise prefix on fallback line", () => {
+    assert.equal(extractVendor("aa Einzahlungsquittung:\nSumme: 10,00"), "Einzahlungsquittung");
+  });
+
+  it("skips very short noise-only lines on fallback", () => {
+    assert.equal(extractVendor("..\na\nMy Local Shop\n10,00"), "My Local Shop");
+  });
+
+  it("returns Receipt on empty text", () => {
+    assert.equal(extractVendor(""), "Receipt");
+  });
+});
+
+describe("sanitizeFilename & generateFilename", () => {
+  it("replaces illegal filename characters", () => {
+    assert.equal(sanitizeFilename('a<b>c:d"e/f\\g|h?i*j'), "a_b_c_d_e_f_g_h_i_j");
+  });
+
+  it("builds filename from full extracted metadata", () => {
+    assert.equal(
+      generateFilename("2026-12-13", "Commerzbank", "30.50", "{date}_{vendor}_{total}", 1, "2026-12-23"),
+      "2026-12-13_Commerzbank_30.50EUR.pdf"
+    );
+  });
+
+  it("uses fallback date and index when missing", () => {
+    assert.equal(
+      generateFilename(null, "My Shop", null, "{date}_{vendor}_{total}", 7, "2026-12-23"),
+      "2026-12-23_My_Shop_Re007.pdf"
+    );
+  });
+});
