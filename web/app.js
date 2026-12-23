@@ -272,6 +272,26 @@
     renderQueue();
   }
 
+  function buildOcrCanvas(img) {
+    const canvas = document.createElement("canvas");
+    canvas.width = img.naturalWidth;
+    canvas.height = img.naturalHeight;
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(img, 0, 0);
+    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const data = imageData.data;
+    for (let i = 0; i < data.length; i += 4) {
+      const lum = Math.round(0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]);
+      // Gentle contrast stretch to sharpen faint thermal ink
+      const v = Math.max(0, Math.min(255, Math.round((lum - 128) * 1.2 + 128)));
+      data[i] = v;
+      data[i + 1] = v;
+      data[i + 2] = v;
+    }
+    ctx.putImageData(imageData, 0, 0);
+    return canvas;
+  }
+
   // ── Main conversion flow ───────────────────────────────────────────
 
   async function runConversion() {
@@ -289,6 +309,11 @@
       if (config.ocrEngine === "tesseract") {
         setProgress(5, "Initializing Tesseract.js (deu+eng)...");
         worker = await window.Tesseract.createWorker("deu+eng");
+        if (window.Tesseract.PSM?.SINGLE_BLOCK != null) {
+          await worker.setParameters({
+            tessedit_pageseg_mode: window.Tesseract.PSM.SINGLE_BLOCK,
+          });
+        }
       }
 
       const total = queuedFiles.length;
@@ -304,7 +329,8 @@
           let rawText = "";
           if (worker) {
             setProgress(basePct + 2, `Running OCR (${i + 1}/${total}): ${file.name}`);
-            const result = await worker.recognize(file);
+            const ocrCanvas = buildOcrCanvas(img);
+            const result = await worker.recognize(ocrCanvas);
             rawText = result.data.text || "";
           }
 

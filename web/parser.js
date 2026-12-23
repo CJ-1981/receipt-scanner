@@ -13,10 +13,10 @@
     "commerzbank", "sparkasse", "volksbank", "deutsche bank", "postbank",
   ].sort((a, b) => b.length - a.length);
 
-  // Ported from pipeline.py
+  // Ported from pipeline.py (+ allow OCR whitespace around separators like "30.07. 2007")
   const DATE_PATTERNS = [
-    /(\d{2})[./\-](\d{2})[./\-](\d{4})/g,
-    /(\d{2})[./\-](\d{2})[./\-](\d{2})/g,
+    /(\d{2})\s*[./\-]\s*(\d{2})\s*[./\-]\s*(\d{4})/g,
+    /(\d{2})\s*[./\-]\s*(\d{2})\s*[./\-]\s*(\d{2})/g,
   ];
 
   // Supports optional ":", "€", "EUR", and extra whitespace (e.g. "Summe:   EUR   30,50")

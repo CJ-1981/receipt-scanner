@@ -20,6 +20,10 @@ describe("extractDate", () => {
     assert.equal(extractDate("13/12/2026 16:39 Uhr"), "2026-12-13");
   });
 
+  it("parses DD.MM.YYYY with OCR space after dot", () => {
+    assert.equal(extractDate("Rech.Nr. 4572 30.07. 2007/ 13:29: 17"), "2007-07-30");
+  });
+
   it("parses DD-MM-YY", () => {
     assert.equal(extractDate("Date 05-08-24"), "2024-08-05");
   });
