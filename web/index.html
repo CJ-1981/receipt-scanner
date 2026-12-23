@@ -4,13 +4,13 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Receipt Scanner → PDF</title>
-    <link rel="stylesheet" href="styles.css?v=8" />
+    <link rel="stylesheet" href="styles.css?v=9" />
     <!-- Client-side OCR, PDF generation, and ZIP bundling (no server needed) -->
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" defer></script>
     <script src="parser.js?v=2" defer></script>
-    <script src="app.js?v=10" defer></script>
+    <script src="app.js?v=11" defer></script>
   </head>
   <body>
     <header class="app-header">
@@ -108,6 +108,11 @@
           <input id="jpegQuality" type="range" min="10" max="100" step="5" value="50" />
         </label>
 
+        <label class="field-toggle">
+          <input id="autoCropDefault" type="checkbox" />
+          <span>Auto-crop new images by default</span>
+        </label>
+
         <label class="field">
           <span>Filename pattern</span>
           <input id="filenamePattern" type="text" value="{date}_{vendor}_{total}" />
@@ -133,11 +138,17 @@
 
     <!-- Crop Modal -->
     <div id="cropModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="cropModalTitle">
-      <div class="modal-card">
+      <div class="modal-card modal-card-wide">
         <div class="modal-header">
-          <h2 id="cropModalTitle">Crop Receipt</h2>
+          <div class="modal-title-group">
+            <h2 id="cropModalTitle">Crop Receipt</h2>
+            <span id="cropCounter" class="file-sub"></span>
+          </div>
           <button id="cropCloseBtn" type="button" class="btn btn-ghost btn-sm" aria-label="Close crop dialog">✕</button>
         </div>
+
+        <div id="cropGallery" class="crop-gallery hidden" aria-label="Queued receipts"></div>
+
         <div id="cropStage" class="crop-stage">
           <img id="cropPreviewImg" alt="Receipt crop preview" draggable="false" />
           <div id="cropOverlay" class="crop-overlay">
@@ -148,10 +159,32 @@
           </div>
         </div>
         <p class="crop-hint">Drag corners to resize, drag inside to move, or drag anywhere to draw a new box.</p>
-        <div class="modal-actions">
-          <button id="cropAutoBtn" type="button" class="btn btn-secondary btn-sm">Auto Crop</button>
-          <button id="cropResetBtn" type="button" class="btn btn-ghost btn-sm">Reset</button>
-          <button id="cropApplyBtn" type="button" class="btn btn-primary btn-sm">Apply Crop</button>
+
+        <div class="crop-toolbar">
+          <div class="rotate-control">
+            <button id="cropRotLeftBtn" type="button" class="btn btn-ghost btn-sm" title="Rotate 90° left">↺ 90°</button>
+            <label class="angle-label">
+              <span>Angle <strong id="cropAngleVal">0°</strong></span>
+              <input id="cropAngle" type="range" min="-15" max="15" step="0.5" value="0" />
+            </label>
+            <button id="cropRotRightBtn" type="button" class="btn btn-ghost btn-sm" title="Rotate 90° right">↻ 90°</button>
+          </div>
+          <label class="field-toggle flatten-toggle">
+            <input id="cropFlatten" type="checkbox" />
+            <span>Auto-flatten lighting &amp; shadows</span>
+          </label>
+        </div>
+
+        <div class="modal-actions modal-actions-split">
+          <div class="modal-nav">
+            <button id="cropPrevBtn" type="button" class="btn btn-ghost btn-sm">← Prev</button>
+            <button id="cropNextBtn" type="button" class="btn btn-ghost btn-sm">Next →</button>
+          </div>
+          <div class="modal-btns">
+            <button id="cropAutoBtn" type="button" class="btn btn-secondary btn-sm">Auto Crop</button>
+            <button id="cropResetBtn" type="button" class="btn btn-ghost btn-sm">Reset</button>
+            <button id="cropApplyBtn" type="button" class="btn btn-primary btn-sm">Apply</button>
+          </div>
         </div>
       </div>
     </div>
