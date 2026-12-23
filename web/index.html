@@ -4,13 +4,13 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Receipt Scanner → PDF</title>
-    <link rel="stylesheet" href="styles.css?v=3" />
+    <link rel="stylesheet" href="styles.css?v=4" />
     <!-- Client-side OCR, PDF generation, and ZIP bundling (no server needed) -->
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" defer></script>
     <script src="parser.js?v=2" defer></script>
-    <script src="app.js?v=4" defer></script>
+    <script src="app.js?v=5" defer></script>
   </head>
   <body>
     <header class="app-header">
@@ -121,5 +121,37 @@
     <footer class="app-footer">
       <span>Receipt Scanner Web v0.2.0 · Build 2026-12-23</span>
     </footer>
+
+    <!-- Crop Modal -->
+    <div id="cropModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="cropModalTitle">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 id="cropModalTitle">Crop Receipt</h2>
+          <button id="cropCloseBtn" type="button" class="btn btn-ghost btn-sm" aria-label="Close crop dialog">✕</button>
+        </div>
+        <div class="crop-stage">
+          <img id="cropPreviewImg" alt="Receipt crop preview" />
+          <div id="cropOverlay" class="crop-overlay"></div>
+        </div>
+        <div class="crop-controls">
+          <label>Top <strong id="cropTopVal">0%</strong>
+            <input id="cropTop" type="range" min="0" max="45" value="0" />
+          </label>
+          <label>Bottom <strong id="cropBottomVal">0%</strong>
+            <input id="cropBottom" type="range" min="0" max="45" value="0" />
+          </label>
+          <label>Left <strong id="cropLeftVal">0%</strong>
+            <input id="cropLeft" type="range" min="0" max="45" value="0" />
+          </label>
+          <label>Right <strong id="cropRightVal">0%</strong>
+            <input id="cropRight" type="range" min="0" max="45" value="0" />
+          </label>
+        </div>
+        <div class="modal-actions">
+          <button id="cropResetBtn" type="button" class="btn btn-ghost btn-sm">Reset</button>
+          <button id="cropApplyBtn" type="button" class="btn btn-primary btn-sm">Apply Crop</button>
+        </div>
+      </div>
+    </div>
   </body>
 </html>

@@ -125,13 +125,26 @@
     return { width: Math.round(w * ratio), height: Math.round(h * ratio) };
   }
 
-  async function compressImage(img, config) {
-    const { width, height } = _fitDimensions(img.naturalWidth, img.naturalHeight);
+  function _getSourceRect(img, crop) {
+    const t = (crop?.top || 0) / 100;
+    const b = (crop?.bottom || 0) / 100;
+    const l = (crop?.left || 0) / 100;
+    const r = (crop?.right || 0) / 100;
+    const sx = Math.round(img.naturalWidth * l);
+    const sy = Math.round(img.naturalHeight * t);
+    const sw = Math.max(1, Math.round(img.naturalWidth * (1 - l - r)));
+    const sh = Math.max(1, Math.round(img.naturalHeight * (1 - t - b)));
+    return { sx, sy, sw, sh };
+  }
+
+  async function compressImage(img, config, crop) {
+    const { sx, sy, sw, sh } = _getSourceRect(img, crop);
+    const { width, height } = _fitDimensions(sw, sh);
     const canvas = document.createElement("canvas");
     canvas.width = width;
     canvas.height = height;
     const ctx = canvas.getContext("2d");
-    ctx.drawImage(img, 0, 0, width, height);
+    ctx.drawImage(img, sx, sy, sw, sh, 0, 0, width, height);
 
     if (config.colorMode === "grayscale" || config.colorMode === "black_and_white") {
       const imageData = ctx.getImageData(0, 0, width, height);
@@ -211,10 +224,23 @@
       const li = document.createElement("li");
       li.className = "file-item";
 
+      const crop = cropMap.get(file);
+      const isCropped = crop && (crop.top || crop.bottom || crop.left || crop.right);
+
       const meta = document.createElement("div");
       meta.className = "file-meta";
-      meta.innerHTML = `<span class="file-name"></span><span class="file-sub">${formatBytes(file.size)}</span>`;
+      meta.innerHTML = `<span class="file-name"></span><span class="file-sub">${formatBytes(file.size)}${isCropped ? " · Cropped" : ""}</span>`;
       meta.querySelector(".file-name").textContent = file.name;
+
+      const actions = document.createElement("div");
+      actions.className = "file-actions";
+
+      const cropBtn = document.createElement("button");
+      cropBtn.type = "button";
+      cropBtn.className = "btn btn-secondary btn-sm";
+      cropBtn.textContent = "Crop";
+      cropBtn.disabled = isProcessing;
+      cropBtn.addEventListener("click", () => openCropModal(idx));
 
       const rm = document.createElement("button");
       rm.type = "button";
@@ -226,7 +252,8 @@
         renderQueue();
       });
 
-      li.append(meta, rm);
+      actions.append(cropBtn, rm);
+      li.append(meta, actions);
       fileList.appendChild(li);
     });
   }
@@ -281,13 +308,14 @@
     renderQueue();
   }
 
-  function buildOcrCanvas(img) {
-    const { width, height } = _fitDimensions(img.naturalWidth, img.naturalHeight);
+  function buildOcrCanvas(img, crop) {
+    const { sx, sy, sw, sh } = _getSourceRect(img, crop);
+    const { width, height } = _fitDimensions(sw, sh);
     const canvas = document.createElement("canvas");
     canvas.width = width;
     canvas.height = height;
     const ctx = canvas.getContext("2d");
-    ctx.drawImage(img, 0, 0, width, height);
+    ctx.drawImage(img, sx, sy, sw, sh, 0, 0, width, height);
     const imageData = ctx.getImageData(0, 0, width, height);
     const data = imageData.data;
     for (let i = 0; i < data.length; i += 4) {
@@ -331,13 +359,14 @@
 
         try {
           const img = await loadImageFromFile(file);
+          const crop = cropMap.get(file);
           let date = null;
           let vendor = "Receipt";
           let amount = null;
 
           if (worker) {
             setProgress(basePct + 2, `Running OCR (${i + 1}/${total}): ${file.name}`);
-            const ocrCanvas = buildOcrCanvas(img);
+            const ocrCanvas = buildOcrCanvas(img, crop);
 
             // Pass 1: default auto-segmentation (PSM 3)
             if (window.Tesseract.PSM?.AUTO != null) {
@@ -359,7 +388,7 @@
             }
           }
 
-          const compressed = await compressImage(img, config);
+          const compressed = await compressImage(img, config, crop);
 
           if (config.pdfMode === "combined") {
             combinedItems.push(compressed);
@@ -504,6 +533,85 @@
     }
     const zipBytes = await zip.generateAsync({ type: "uint8array" });
     triggerDownload(zipBytes, `receipts_${todayISO()}.zip`, "application/zip");
+  });
+
+  // ── Crop modal ─────────────────────────────────────────────────────
+
+  function updateCropOverlay() {
+    const top = Number(cropTopEl.value);
+    const bottom = Number(cropBottomEl.value);
+    const left = Number(cropLeftEl.value);
+    const right = Number(cropRightEl.value);
+    cropTopVal.textContent = `${top}%`;
+    cropBottomVal.textContent = `${bottom}%`;
+    cropLeftVal.textContent = `${left}%`;
+    cropRightVal.textContent = `${right}%`;
+
+    const imgRect = cropPreviewImg.getBoundingClientRect();
+    const stageRect = cropPreviewImg.parentElement.getBoundingClientRect();
+    if (!imgRect.width || !imgRect.height) return;
+
+    const offsetX = imgRect.left - stageRect.left;
+    const offsetY = imgRect.top - stageRect.top;
+    cropOverlay.style.left = `${offsetX + (imgRect.width * left) / 100}px`;
+    cropOverlay.style.top = `${offsetY + (imgRect.height * top) / 100}px`;
+    cropOverlay.style.width = `${(imgRect.width * (100 - left - right)) / 100}px`;
+    cropOverlay.style.height = `${(imgRect.height * (100 - top - bottom)) / 100}px`;
+  }
+
+  function openCropModal(idx) {
+    const file = queuedFiles[idx];
+    if (!file) return;
+    activeCropIndex = idx;
+    if (activeCropUrl) URL.revokeObjectURL(activeCropUrl);
+    activeCropUrl = URL.createObjectURL(file);
+
+    const existing = cropMap.get(file) || { top: 0, bottom: 0, left: 0, right: 0 };
+    cropTopEl.value = String(existing.top);
+    cropBottomEl.value = String(existing.bottom);
+    cropLeftEl.value = String(existing.left);
+    cropRightEl.value = String(existing.right);
+
+    cropPreviewImg.onload = () => updateCropOverlay();
+    cropPreviewImg.src = activeCropUrl;
+    cropModal.classList.remove("hidden");
+  }
+
+  function closeCropModal() {
+    cropModal.classList.add("hidden");
+    activeCropIndex = -1;
+    if (activeCropUrl) {
+      URL.revokeObjectURL(activeCropUrl);
+      activeCropUrl = null;
+    }
+  }
+
+  [cropTopEl, cropBottomEl, cropLeftEl, cropRightEl].forEach((el) => {
+    el.addEventListener("input", updateCropOverlay);
+  });
+  window.addEventListener("resize", () => {
+    if (!cropModal.classList.contains("hidden")) updateCropOverlay();
+  });
+  cropCloseBtn.addEventListener("click", closeCropModal);
+  cropResetBtn.addEventListener("click", () => {
+    cropTopEl.value = "0";
+    cropBottomEl.value = "0";
+    cropLeftEl.value = "0";
+    cropRightEl.value = "0";
+    updateCropOverlay();
+  });
+  cropApplyBtn.addEventListener("click", () => {
+    const file = queuedFiles[activeCropIndex];
+    if (file) {
+      cropMap.set(file, {
+        top: Number(cropTopEl.value),
+        bottom: Number(cropBottomEl.value),
+        left: Number(cropLeftEl.value),
+        right: Number(cropRightEl.value),
+      });
+    }
+    closeCropModal();
+    renderQueue();
   });
 
   loadSettings();
