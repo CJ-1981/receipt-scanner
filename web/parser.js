@@ -127,11 +127,26 @@
     return name.replace(/[<>:"/\\|?*]/g, "_");
   }
 
-  function generateFilename(date, vendor, total, pattern, index, todayStr, currency = "EUR") {
+  function _formatTotalForLocale(total, locale) {
+    const num = Number(total);
+    if (!Number.isFinite(num) || !locale) return total;
+    try {
+      const parts = new Intl.NumberFormat(locale, {
+        minimumFractionDigits: total.includes(".") && total.split(".")[1].length === 1 ? 1 : 2,
+        maximumFractionDigits: 2,
+        useGrouping: false,
+      }).formatToParts(num);
+      return parts.map((p) => p.value).join("");
+    } catch {
+      return total;
+    }
+  }
+
+  function generateFilename(date, vendor, total, pattern, index, todayStr, currency = "EUR", locale = null) {
     const datePart = date || todayStr;
     const vendorPart = vendor.slice(0, 20).replace(/\s+/g, "_");
     const totalPart = total
-      ? `${total}${currency}`
+      ? `${_formatTotalForLocale(total, locale)}${currency}`
       : `Re${String(index).padStart(3, "0")}`;
     const name = pattern
       .replaceAll("{date}", datePart)

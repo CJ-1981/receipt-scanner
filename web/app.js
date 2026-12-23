@@ -130,7 +130,7 @@
   }
 
   function generateFilename(date, vendor, total, pattern, index, currency = "EUR") {
-    return buildFilename(date, vendor, total, pattern, index, todayISO(), currency);
+    return buildFilename(date, vendor, total, pattern, index, todayISO(), currency, navigator.language);
   }
 
   // ── Image loading & compression ────────────────────────────────────
@@ -368,9 +368,14 @@
   }
 
   function formatBytes(n) {
+    const fmt = (val, digits) =>
+      val.toLocaleString(navigator.language || undefined, {
+        minimumFractionDigits: digits,
+        maximumFractionDigits: digits,
+      });
     if (n < 1024) return `${n} B`;
-    if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
-    return `${(n / (1024 * 1024)).toFixed(2)} MB`;
+    if (n < 1024 * 1024) return `${fmt(n / 1024, 1)} KB`;
+    return `${fmt(n / (1024 * 1024), 2)} MB`;
   }
 
   // ── UI rendering ───────────────────────────────────────────────────
