@@ -2,19 +2,22 @@
 
 Convert receipt photos into compact, named PDFs for your Finanzamt records — either in your **browser (zero install, 100% private)** or as a **Qt6 desktop app**.
 
-## Live Web App (`v1.0.0`)
+## Live Web App (`v1.1.0`)
 
 **https://cj-1981.github.io/receipt-scanner/**
 
 - **100% client-side** — OCR runs in-browser via Tesseract.js (`deu+eng`); receipts never leave your device
-- **Interactive Crop & Rotate** — drag corners to resize, drag inside to move, draw a new box, **Auto Crop** (with default toggle), `-15°..+15°` fine angle slider, `↺ 90°` / `↻ 90°` buttons
+- **Format support** — JPG, PNG, WEBP, **HEIC / HEIF** (native on Safari/iOS, lazy `heic2any` fallback on Chrome/Firefox), BMP, TIFF
+- **Interactive Crop & Rotate** — drag corners to resize, drag inside to move, draw a new box, **Auto Crop** (enabled by default), `-15°..+15°` fine angle slider, `↺ 90°` / `↻ 90°` buttons
 - **Multi-file Gallery Review** — thumbnail strip with `← Prev` / `Next →` navigation
-- **Quality Presets** — Apple-style segmented control (`Low` / `Medium` / `Best`) + Color / Grayscale / Black & White
+- **Quality Presets** — Apple-style segmented control (`Low` default / `Medium` / `Best`) + Color / Grayscale / **Black & White** (default)
+- **Currency & Locale Settings** — **Default currency** (`EUR`, `USD`, `CHF`, `GBP`) and **Decimal format** (`Auto` browser locale, `Comma`, `Dot`) dropdowns
+- **Inline Rename & Auto-Scroll** — edit generated PDF filenames right before downloading; auto-scrolls to results when done
 - **Day / Night Theme** — respects OS preference with manual toggle persisted in `localStorage`
-- **Smart Naming** — `PSM 3 → PSM 6` OCR fallback, German/EU date & total parsing (`EUR`, `€`, `CHF`, `USD`, thousands separators, ignores `Zwischensumme`/`SUBTOTAL`)
+- **Smart Naming** — `PSM 3 → PSM 6` OCR fallback, German/EU/US date & total parsing (`EUR`, `€`, `CHF`, `USD`, `£`, 1–2 decimals, thousands separators, ignores `Zwischensumme`/`SUBTOTAL`)
 - **Abort Conversion** — cancel mid-batch while keeping already generated PDFs
-- **Keyboard Shortcuts** — `O` Open, `⌘/Ctrl+Enter` Convert · In Crop modal: `←/→` Prev/Next, `[/]` ±90°, `A` Auto Crop, `R` Reset, `Enter` Apply, `Esc` Close
-- **iOS PWA Support** — add to Home Screen from Safari with custom app icon and standalone mode
+- **Keyboard Shortcuts** — `O` Open, `C` Crop, `⌘/Ctrl+Enter` Convert · In Crop modal: `←/→` Prev/Next, `[/]` ±90°, `A` Auto Crop, `R` Reset, `Enter` Apply, `Esc` Close
+- **iOS PWA Support** — add to Home Screen from Safari with PNG app icons (`180×180`, `512×512`) and standalone mode
 
 ### Screenshots
 
