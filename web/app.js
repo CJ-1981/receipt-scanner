@@ -892,7 +892,11 @@
     cropAngleEl.value = String(_clamp(angle, -15, 15));
     cropAngleVal.textContent = `${angle}°`;
     cropPreviewImg.style.transform = angle ? `rotate(${angle}deg)` : "";
-    cropCounter.textContent = queuedFiles.length > 0 ? `${activeCropIndex + 1} / ${queuedFiles.length}` : "";
+    const file = queuedFiles[activeCropIndex];
+    cropCounter.textContent =
+      queuedFiles.length > 0 && file
+        ? `${activeCropIndex + 1} / ${queuedFiles.length} · ${file.name}`
+        : "";
     cropPrevBtn.disabled = activeCropIndex <= 0;
     cropNextBtn.disabled = activeCropIndex >= queuedFiles.length - 1;
   }
