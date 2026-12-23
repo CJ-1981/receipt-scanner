@@ -22,8 +22,8 @@
 
   // Word boundaries exclude "Zwischensumme" / "SUBTOTAL"; supports thousands separators and 1-2 decimals (e.g. "Total 16.5")
   const TOTAL_PATTERNS = [
-    /\b(?:GESAMT|SUMME|BETRAG|TOTAL|Endbetrag)\s*:?\s*(?:€|EUR|CHF|Fr\.?|USD|\$)?\s*(\d{1,3}(?:[.,]\d{3})*[.,]\d{1,2}|\d+[.,]\d{1,2})/i,
-    /\b(?:zu\s+zahlen|Bar)\s*:?\s*(?:€|EUR|CHF|Fr\.?|USD|\$)?\s*(\d{1,3}(?:[.,]\d{3})*[.,]\d{1,2}|\d+[.,]\d{1,2})/i,
+    /\b(?:GRAND\s+TOTAL|TOTAL\s+PAYABLE|TOTAL\s+INCL\.?\s*GST|AMOUNT\s+DUE|TOTAL\s+SALES|GESAMT|SUMME|BETRAG|TOTAL|Endbetrag)\s*:?\s*(?:€|EUR|CHF|Fr\.?|USD|\$|GBP|£|RM|MYR)?\s*(\d{1,3}(?:[.,]\d{3})*[.,]\d{1,2}|\d+[.,]\d{1,2})/gi,
+    /\b(?:zu\s+zahlen|Bar)\s*:?\s*(?:€|EUR|CHF|Fr\.?|USD|\$|GBP|£|RM|MYR)?\s*(\d{1,3}(?:[.,]\d{3})*[.,]\d{1,2}|\d+[.,]\d{1,2})/gi,
   ];
 
   const MONTH_MAP = {
@@ -46,6 +46,9 @@
 
   function extractDate(text) {
     if (!text) return null;
+    const maxYear = new Date().getFullYear() + 1;
+    const isValidYear = (y) => y >= 1990 && y <= maxYear;
+
     for (let pIdx = 0; pIdx < DATE_PATTERNS.length; pIdx++) {
       const pat = DATE_PATTERNS[pIdx];
       pat.lastIndex = 0;
@@ -63,6 +66,7 @@
           if (year.length === 2) year = "20" + year;
         }
         let y = Number(year);
+        if (!isValidYear(y)) continue;
         let mo = Number(month);
         let d = Number(day);
         let dt = new Date(y, mo - 1, d);
@@ -81,13 +85,13 @@
 
     // Named-month dates: "October 27, 2023" / "27. Oktober 2023"
     const mdy = text.match(MONTH_DAY_YEAR_RE);
-    if (mdy) {
+    if (mdy && isValidYear(Number(mdy[3]))) {
       const month = MONTH_MAP[mdy[1].toLowerCase()];
       const day = mdy[2].padStart(2, "0");
       return `${mdy[3]}-${month}-${day}`;
     }
     const dmy = text.match(DAY_MONTH_YEAR_RE);
-    if (dmy) {
+    if (dmy && isValidYear(Number(dmy[3]))) {
       const day = dmy[1].padStart(2, "0");
       const month = MONTH_MAP[dmy[2].toLowerCase()];
       return `${dmy[3]}-${month}-${day}`;
@@ -148,8 +152,12 @@
   function extractTotal(text) {
     if (!text) return null;
     for (const pat of TOTAL_PATTERNS) {
-      const m = text.match(pat);
-      if (m) return _normalizeAmount(m[1]);
+      pat.lastIndex = 0;
+      let m;
+      while ((m = pat.exec(text)) !== null) {
+        const val = _normalizeAmount(m[1]);
+        if (Number(val) > 0) return val;
+      }
     }
     return null;
   }
@@ -159,6 +167,7 @@
     if (/(?:\$|USD)\s*\d|\d\s*(?:\$|USD)/i.test(text)) return "USD";
     if (/(?:CHF|Fr\.?)\s*\d|\d\s*(?:CHF|Fr\.?)/i.test(text)) return "CHF";
     if (/(?:£|GBP)\s*\d|\d\s*(?:£|GBP)/i.test(text)) return "GBP";
+    if (/(?:\bRM|\bMYR)\s*\d|\d\s*(?:\bRM|\bMYR)/i.test(text)) return "RM";
     if (/(?:€|EUR)\s*\d|\d\s*(?:€|EUR)/i.test(text)) return "EUR";
     return fallback;
   }

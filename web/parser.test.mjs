@@ -46,6 +46,11 @@ describe("extractDate", () => {
     assert.equal(extractDate("Ref 31.02.2026 / Date 28.02.2026"), "2026-02-28");
   });
 
+  it("rejects impossible OCR years like 2618 or 2918", () => {
+    assert.equal(extractDate("Date: 14/03/2618"), null);
+    assert.equal(extractDate("Date: 30/03/2918 / 30/03/2018"), "2018-03-30");
+  });
+
   it("returns null when no valid date exists", () => {
     assert.equal(extractDate("No date here"), null);
     assert.equal(extractDate(""), null);
@@ -91,6 +96,13 @@ describe("extractTotal", () => {
 
   it("handles 1-decimal total without currency (Total 16.5)", () => {
     assert.equal(extractTotal("Total 16.5\nCash 20.0\nChange 3.5"), "16.5");
+  });
+
+  it("handles SROIE labels (Grand Total, Total Payable, Total Incl. GST, RM) and skips 0.00", () => {
+    assert.equal(extractTotal("Total: 0.00\nGrand Total RM 42.50"), "42.50");
+    assert.equal(extractTotal("Total Incl. GST: RM 18.90"), "18.90");
+    assert.equal(extractTotal("Total Payable: 25.00"), "25.00");
+    assert.equal(extractTotal("Total: 0.00"), null);
   });
 
   it("returns null when no total keyword matches", () => {

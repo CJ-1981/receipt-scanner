@@ -708,7 +708,7 @@
 
   dropZone.addEventListener("click", () => fileInput.click());
   dropZone.addEventListener("keydown", (e) => {
-    if (e.metaKey || e.ctrlKey) return;
+    if (e.metaKey || e.ctrlKey || !cropModal.classList.contains("hidden")) return;
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
       e.stopPropagation();
@@ -918,6 +918,7 @@
     cropPreviewImg.onload = () => updateCropOverlay();
     cropPreviewImg.src = activeCropUrl;
     cropModal.classList.remove("hidden");
+    cropApplyBtn.focus();
   }
 
   function closeCropModal() {
