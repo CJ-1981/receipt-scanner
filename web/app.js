@@ -309,11 +309,6 @@
       if (config.ocrEngine === "tesseract") {
         setProgress(5, "Initializing Tesseract.js (deu+eng)...");
         worker = await window.Tesseract.createWorker("deu+eng");
-        if (window.Tesseract.PSM?.SINGLE_BLOCK != null) {
-          await worker.setParameters({
-            tessedit_pageseg_mode: window.Tesseract.PSM.SINGLE_BLOCK,
-          });
-        }
       }
 
       const total = queuedFiles.length;
@@ -326,17 +321,34 @@
 
         try {
           const img = await loadImageFromFile(file);
-          let rawText = "";
+          let date = null;
+          let vendor = "Receipt";
+          let amount = null;
+
           if (worker) {
             setProgress(basePct + 2, `Running OCR (${i + 1}/${total}): ${file.name}`);
             const ocrCanvas = buildOcrCanvas(img);
-            const result = await worker.recognize(ocrCanvas);
-            rawText = result.data.text || "";
+
+            // Pass 1: default auto-segmentation (PSM 3)
+            if (window.Tesseract.PSM?.AUTO != null) {
+              await worker.setParameters({ tessedit_pageseg_mode: window.Tesseract.PSM.AUTO });
+            }
+            const firstText = (await worker.recognize(ocrCanvas)).data.text || "";
+            date = extractDate(firstText);
+            vendor = extractVendor(firstText);
+            amount = extractTotal(firstText);
+
+            // Pass 2: fallback to SINGLE_BLOCK (PSM 6) if date or total is missing
+            if ((!date || !amount) && window.Tesseract.PSM?.SINGLE_BLOCK != null) {
+              setProgress(basePct + 5, `Retrying OCR layout (${i + 1}/${total}): ${file.name}`);
+              await worker.setParameters({ tessedit_pageseg_mode: window.Tesseract.PSM.SINGLE_BLOCK });
+              const secondText = (await worker.recognize(ocrCanvas)).data.text || "";
+              if (!date) date = extractDate(secondText);
+              if (!amount) amount = extractTotal(secondText);
+              if (vendor === "Receipt") vendor = extractVendor(secondText);
+            }
           }
 
-          const date = rawText ? extractDate(rawText) : null;
-          const vendor = rawText ? extractVendor(rawText) : "Receipt";
-          const amount = rawText ? extractTotal(rawText) : null;
           const compressed = await compressImage(img, config);
 
           if (config.pdfMode === "combined") {
