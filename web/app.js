@@ -708,8 +708,10 @@
 
   dropZone.addEventListener("click", () => fileInput.click());
   dropZone.addEventListener("keydown", (e) => {
+    if (e.metaKey || e.ctrlKey) return;
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
+      e.stopPropagation();
       fileInput.click();
     }
   });

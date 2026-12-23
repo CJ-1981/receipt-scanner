@@ -28,6 +28,16 @@ describe("extractDate", () => {
     assert.equal(extractDate("Date: 2026-12-13"), "2026-12-13");
   });
 
+  it("parses US MM/DD/YYYY when day > 12", () => {
+    assert.equal(extractDate("11/15/2024, 2:34:18 PM"), "2024-11-15");
+  });
+
+  it("parses named month dates (English and German)", () => {
+    assert.equal(extractDate("Transaction Date: October 27, 2023"), "2023-10-27");
+    assert.equal(extractDate("Date: Oct 5, 2024"), "2024-10-05");
+    assert.equal(extractDate("Datum: 27. Oktober 2023"), "2023-10-27");
+  });
+
   it("parses DD-MM-YY", () => {
     assert.equal(extractDate("Date 05-08-24"), "2024-08-05");
   });

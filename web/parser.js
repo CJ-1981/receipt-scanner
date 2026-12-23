@@ -26,6 +26,24 @@
     /\b(?:zu\s+zahlen|Bar)\s*:?\s*(?:€|EUR|CHF|Fr\.?|USD|\$)?\s*(\d{1,3}(?:[.,]\d{3})*[.,]\d{1,2}|\d+[.,]\d{1,2})/i,
   ];
 
+  const MONTH_MAP = {
+    jan: "01", january: "01", januar: "01",
+    feb: "02", february: "02", februar: "02",
+    mar: "03", march: "03", märz: "03", maerz: "03", mrz: "03",
+    apr: "04", april: "04",
+    may: "05", mai: "05",
+    jun: "06", june: "06", juni: "06",
+    jul: "07", july: "07", juli: "07",
+    aug: "08", august: "08",
+    sep: "09", sept: "09", september: "09",
+    oct: "10", october: "10", okt: "10", oktober: "10",
+    nov: "11", november: "11",
+    dec: "12", december: "12", dez: "12", dezember: "12",
+  };
+  const _MONTH_ALT = Object.keys(MONTH_MAP).sort((a, b) => b.length - a.length).join("|");
+  const MONTH_DAY_YEAR_RE = new RegExp(`\\b(${_MONTH_ALT})\\.?\\s+(\\d{1,2}),?\\s+(\\d{4})\\b`, "i");
+  const DAY_MONTH_YEAR_RE = new RegExp(`\\b(\\d{1,2})\\.?\\s+(${_MONTH_ALT})\\.?\\s+(\\d{4})\\b`, "i");
+
   function extractDate(text) {
     if (!text) return null;
     for (let pIdx = 0; pIdx < DATE_PATTERNS.length; pIdx++) {
@@ -44,14 +62,35 @@
           year = m[3];
           if (year.length === 2) year = "20" + year;
         }
-        const y = Number(year);
-        const mo = Number(month);
-        const d = Number(day);
-        const dt = new Date(y, mo - 1, d);
+        let y = Number(year);
+        let mo = Number(month);
+        let d = Number(day);
+        let dt = new Date(y, mo - 1, d);
         if (dt.getFullYear() === y && dt.getMonth() === mo - 1 && dt.getDate() === d) {
           return `${year}-${month}-${day}`;
         }
+        // Fallback for US MM/DD/YYYY when first part is a valid month and second part > 12
+        if (pIdx > 0 && d <= 12 && mo > 12) {
+          const dtUs = new Date(y, d - 1, mo);
+          if (dtUs.getFullYear() === y && dtUs.getMonth() === d - 1 && dtUs.getDate() === mo) {
+            return `${year}-${day}-${month}`;
+          }
+        }
       }
+    }
+
+    // Named-month dates: "October 27, 2023" / "27. Oktober 2023"
+    const mdy = text.match(MONTH_DAY_YEAR_RE);
+    if (mdy) {
+      const month = MONTH_MAP[mdy[1].toLowerCase()];
+      const day = mdy[2].padStart(2, "0");
+      return `${mdy[3]}-${month}-${day}`;
+    }
+    const dmy = text.match(DAY_MONTH_YEAR_RE);
+    if (dmy) {
+      const day = dmy[1].padStart(2, "0");
+      const month = MONTH_MAP[dmy[2].toLowerCase()];
+      return `${dmy[3]}-${month}-${day}`;
     }
     return null;
   }
