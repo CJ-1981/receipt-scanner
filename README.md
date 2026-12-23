@@ -1,6 +1,30 @@
 # Receipt Scanner → PDF
 
-A Qt6 desktop app that converts receipt photos into compact, named PDFs for your Finanzamt records. Drop images in, configure your preferences, and get neatly organized receipts — extracted metadata like date, vendor, and total are used to generate filenames automatically.
+Convert receipt photos into compact, named PDFs for your Finanzamt records — either in your **browser (zero install, 100% private)** or as a **Qt6 desktop app**.
+
+## Live Web App (`v1.0.0`)
+
+**https://cj-1981.github.io/receipt-scanner/**
+
+- **100% client-side** — OCR runs in-browser via Tesseract.js (`deu+eng`); receipts never leave your device
+- **Interactive Crop & Rotate** — drag corners to resize, drag inside to move, draw a new box, **Auto Crop** (with default toggle), `-15°..+15°` fine angle slider, `↺ 90°` / `↻ 90°` buttons
+- **Multi-file Gallery Review** — thumbnail strip with `← Prev` / `Next →` navigation
+- **Quality Presets** — Apple-style segmented control (`Low` / `Medium` / `Best`) + Color / Grayscale / Black & White
+- **Day / Night Theme** — respects OS preference with manual toggle persisted in `localStorage`
+- **Smart Naming** — `PSM 3 → PSM 6` OCR fallback, German/EU date & total parsing (`EUR`, `€`, `CHF`, `USD`, thousands separators, ignores `Zwischensumme`/`SUBTOTAL`)
+- **Abort Conversion** — cancel mid-batch while keeping already generated PDFs
+- **Keyboard Shortcuts** — `O` Open, `⌘/Ctrl+Enter` Convert · In Crop modal: `←/→` Prev/Next, `[/]` ±90°, `A` Auto Crop, `R` Reset, `Enter` Apply, `Esc` Close
+- **iOS PWA Support** — add to Home Screen from Safari with custom app icon and standalone mode
+
+### Screenshots
+
+| Desktop App (Qt6) | Web App (Crop Modal) |
+|---|---|
+| ![Receipt Scanner Desktop UI](docs/screenshot.png) | ![Receipt Scanner Web Crop UI](docs/web-screenshot.png) |
+
+---
+
+## Desktop App (Qt6)
 
 ## Features
 
