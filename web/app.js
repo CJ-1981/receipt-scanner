@@ -896,11 +896,11 @@
       return;
     }
 
-    // Global shortcuts (outside modal)
+    // Global shortcuts (outside modal; avoid Cmd/Ctrl+O which conflicts with Safari Open File)
     if (mod && e.key === "Enter" && !startBtn.disabled) {
       e.preventDefault();
       startBtn.click();
-    } else if (mod && (e.key === "o" || e.key === "O")) {
+    } else if (!mod && !isTyping && (e.key === "o" || e.key === "O")) {
       e.preventDefault();
       fileInput.click();
     }
