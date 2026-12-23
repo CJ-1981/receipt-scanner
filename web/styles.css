@@ -208,6 +208,10 @@ body {
 
 .file-item,
 .result-item {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -221,11 +225,13 @@ body {
 
 .file-meta {
   min-width: 0;
-  flex: 1;
+  flex: 1 1 0%;
+  overflow: hidden;
 }
 
 .file-name {
   display: block;
+  max-width: 100%;
   font-weight: 500;
   white-space: nowrap;
   overflow: hidden;

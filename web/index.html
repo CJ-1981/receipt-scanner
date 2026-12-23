@@ -11,7 +11,7 @@
     <link rel="icon" type="image/svg+xml" href="icon.svg" />
     <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png" />
     <link rel="manifest" href="manifest.webmanifest" />
-    <link rel="stylesheet" href="styles.css?v=12" />
+    <link rel="stylesheet" href="styles.css?v=13" />
     <!-- Client-side OCR, PDF generation, and ZIP bundling (no server needed) -->
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js" defer></script>
@@ -72,8 +72,8 @@
           <span>Color mode</span>
           <select id="colorMode">
             <option value="color">Color</option>
-            <option value="grayscale" selected>Grayscale</option>
-            <option value="black_and_white">Black &amp; White</option>
+            <option value="grayscale">Grayscale</option>
+            <option value="black_and_white" selected>Black &amp; White</option>
           </select>
         </label>
 
@@ -88,24 +88,24 @@
         <div class="field">
           <span>Quality preset</span>
           <div class="chip-group" role="group" aria-label="Quality presets">
-            <button type="button" class="chip" data-dpi="150" data-quality="35">Low</button>
-            <button type="button" class="chip active" data-dpi="200" data-quality="50">Medium</button>
+            <button type="button" class="chip active" data-dpi="150" data-quality="35">Low</button>
+            <button type="button" class="chip" data-dpi="200" data-quality="50">Medium</button>
             <button type="button" class="chip" data-dpi="300" data-quality="80">Best</button>
           </div>
         </div>
 
         <label class="field">
-          <span>Target DPI <strong id="dpiValue">200</strong></span>
-          <input id="dpi" type="range" min="70" max="600" step="10" value="200" />
+          <span>Target DPI <strong id="dpiValue">150</strong></span>
+          <input id="dpi" type="range" min="70" max="600" step="10" value="150" />
         </label>
 
         <label class="field">
-          <span>JPEG quality <strong id="qualityValue">50</strong>%</span>
-          <input id="jpegQuality" type="range" min="10" max="100" step="5" value="50" />
+          <span>JPEG quality <strong id="qualityValue">35</strong>%</span>
+          <input id="jpegQuality" type="range" min="10" max="100" step="5" value="35" />
         </label>
 
         <label class="field-toggle">
-          <input id="autoCropDefault" type="checkbox" />
+          <input id="autoCropDefault" type="checkbox" checked />
           <span>Auto-crop new images by default</span>
         </label>
 
