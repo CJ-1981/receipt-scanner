@@ -651,6 +651,13 @@
 
         setProgress(100, `Done — generated ${generatedOutputs.filter((o) => !o.error).length} PDF(s).`);
         renderResults();
+        if (generatedOutputs.length > 0) {
+          const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+          resultsSection.scrollIntoView({
+            behavior: reduced ? "auto" : "smooth",
+            block: "start",
+          });
+        }
       }
     } catch (err) {
       setProgress(0, `Error: ${err instanceof Error ? err.message : String(err)}`);
