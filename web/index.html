@@ -16,8 +16,8 @@
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" defer></script>
-    <script src="parser.js?v=5" defer></script>
-    <script src="app.js?v=29" defer></script>
+    <script src="parser.js?v=6" defer></script>
+    <script src="app.js?v=30" defer></script>
   </head>
   <body>
     <header class="app-header">
@@ -107,6 +107,25 @@
         <label class="field-toggle">
           <input id="autoCropDefault" type="checkbox" checked />
           <span>Auto-crop new images by default</span>
+        </label>
+
+        <label class="field">
+          <span>Default currency</span>
+          <select id="defaultCurrency">
+            <option value="EUR" selected>EUR (€)</option>
+            <option value="USD">USD ($)</option>
+            <option value="CHF">CHF (Fr.)</option>
+            <option value="GBP">GBP (£)</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>Decimal format</span>
+          <select id="decimalFormat">
+            <option value="auto" selected>Auto (Browser locale)</option>
+            <option value="comma">Comma (30,50)</option>
+            <option value="dot">Dot (30.50)</option>
+          </select>
         </label>
 
         <label class="field">

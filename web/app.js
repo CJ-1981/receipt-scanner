@@ -26,6 +26,8 @@
   const qualityValueEl = document.getElementById("qualityValue");
   const presetChips = Array.from(document.querySelectorAll(".chip[data-dpi][data-quality]"));
   const autoCropDefaultEl = document.getElementById("autoCropDefault");
+  const defaultCurrencyEl = document.getElementById("defaultCurrency");
+  const decimalFormatEl = document.getElementById("decimalFormat");
   const filenamePatternEl = document.getElementById("filenamePattern");
   const progressWrap = document.getElementById("progressWrap");
   const progressBar = document.getElementById("progressBar");
@@ -80,6 +82,8 @@
       if (saved.dpi) dpiEl.value = String(saved.dpi);
       if (saved.jpegQuality) jpegQualityEl.value = String(saved.jpegQuality);
       if (saved.filenamePattern) filenamePatternEl.value = saved.filenamePattern;
+      if (saved.defaultCurrency) defaultCurrencyEl.value = saved.defaultCurrency;
+      if (saved.decimalFormat) decimalFormatEl.value = saved.decimalFormat;
       if (typeof saved.autoCropDefault === "boolean") autoCropDefaultEl.checked = saved.autoCropDefault;
     } catch {
       // ignore invalid storage
@@ -99,6 +103,8 @@
           dpi: Number(dpiEl.value),
           jpegQuality: Number(jpegQualityEl.value),
           filenamePattern: filenamePatternEl.value,
+          defaultCurrency: defaultCurrencyEl.value,
+          decimalFormat: decimalFormatEl.value,
           autoCropDefault: autoCropDefaultEl.checked,
         })
       );
@@ -115,8 +121,17 @@
       dpi: Number(dpiEl.value),
       jpegQuality: Number(jpegQualityEl.value),
       filenamePattern: filenamePatternEl.value.trim() || "{date}_{vendor}_{total}",
+      defaultCurrency: defaultCurrencyEl.value || "EUR",
+      decimalFormat: decimalFormatEl.value || "auto",
       autoCropDefault: autoCropDefaultEl.checked,
     };
+  }
+
+  function getDecimalLocale() {
+    const fmt = decimalFormatEl.value;
+    if (fmt === "comma") return "de-DE";
+    if (fmt === "dot") return "en-US";
+    return navigator.language || undefined;
   }
 
   // ── Filename helper ────────────────────────────────────────────────
@@ -130,7 +145,7 @@
   }
 
   function generateFilename(date, vendor, total, pattern, index, currency = "EUR") {
-    return buildFilename(date, vendor, total, pattern, index, todayISO(), currency, navigator.language);
+    return buildFilename(date, vendor, total, pattern, index, todayISO(), currency, getDecimalLocale());
   }
 
   // ── Image loading & compression ────────────────────────────────────
@@ -369,7 +384,7 @@
 
   function formatBytes(n) {
     const fmt = (val, digits) =>
-      val.toLocaleString(navigator.language || undefined, {
+      val.toLocaleString(getDecimalLocale(), {
         minimumFractionDigits: digits,
         maximumFractionDigits: digits,
       });
@@ -581,7 +596,7 @@
           let date = null;
           let vendor = "Receipt";
           let amount = null;
-          let currency = "EUR";
+          let currency = config.defaultCurrency;
 
           if (worker) {
             setProgress(basePct + 2, `Running OCR (${i + 1}/${total}): ${file.name}`);
@@ -595,7 +610,7 @@
             date = extractDate(firstText);
             vendor = extractVendor(firstText);
             amount = extractTotal(firstText);
-            currency = extractCurrency(firstText);
+            currency = extractCurrency(firstText, config.defaultCurrency);
 
             // Pass 2: fallback to SINGLE_BLOCK (PSM 6) if date or total is missing
             if ((!date || !amount) && window.Tesseract.PSM?.SINGLE_BLOCK != null) {
@@ -605,7 +620,7 @@
               if (!date) date = extractDate(secondText);
               if (!amount) {
                 amount = extractTotal(secondText);
-                currency = extractCurrency(secondText);
+                currency = extractCurrency(secondText, config.defaultCurrency);
               }
               if (vendor === "Receipt") vendor = extractVendor(secondText);
             }
@@ -712,7 +727,7 @@
     renderResults();
   });
 
-  [pdfModeEl, colorModeEl, ocrEngineEl, filenamePatternEl, autoCropDefaultEl].forEach((el) => {
+  [pdfModeEl, colorModeEl, ocrEngineEl, filenamePatternEl, defaultCurrencyEl, decimalFormatEl, autoCropDefaultEl].forEach((el) => {
     el.addEventListener("change", saveSettings);
   });
   function syncPresetChips() {

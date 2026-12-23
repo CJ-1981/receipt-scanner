@@ -115,12 +115,13 @@
     return null;
   }
 
-  function extractCurrency(text) {
-    if (!text) return "EUR";
+  function extractCurrency(text, fallback = "EUR") {
+    if (!text) return fallback;
     if (/(?:\$|USD)\s*\d|\d\s*(?:\$|USD)/i.test(text)) return "USD";
     if (/(?:CHF|Fr\.?)\s*\d|\d\s*(?:CHF|Fr\.?)/i.test(text)) return "CHF";
     if (/(?:£|GBP)\s*\d|\d\s*(?:£|GBP)/i.test(text)) return "GBP";
-    return "EUR";
+    if (/(?:€|EUR)\s*\d|\d\s*(?:€|EUR)/i.test(text)) return "EUR";
+    return fallback;
   }
 
   function sanitizeFilename(name) {
