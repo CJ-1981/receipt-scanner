@@ -24,6 +24,8 @@
   const qualityValueEl = document.getElementById("qualityValue");
   const presetChips = Array.from(document.querySelectorAll(".chip[data-dpi][data-quality]"));
   const autoCropDefaultEl = document.getElementById("autoCropDefault");
+  const autoAlignDefaultEl = document.getElementById("autoAlignDefault");
+  const autoFlattenDefaultEl = document.getElementById("autoFlattenDefault");
   const filenamePatternEl = document.getElementById("filenamePattern");
   const progressWrap = document.getElementById("progressWrap");
   const progressBar = document.getElementById("progressBar");
@@ -81,6 +83,8 @@
       if (saved.jpegQuality) jpegQualityEl.value = String(saved.jpegQuality);
       if (saved.filenamePattern) filenamePatternEl.value = saved.filenamePattern;
       if (typeof saved.autoCropDefault === "boolean") autoCropDefaultEl.checked = saved.autoCropDefault;
+      if (typeof saved.autoAlignDefault === "boolean") autoAlignDefaultEl.checked = saved.autoAlignDefault;
+      if (typeof saved.autoFlattenDefault === "boolean") autoFlattenDefaultEl.checked = saved.autoFlattenDefault;
     } catch {
       // ignore invalid storage
     }
@@ -100,6 +104,8 @@
           jpegQuality: Number(jpegQualityEl.value),
           filenamePattern: filenamePatternEl.value,
           autoCropDefault: autoCropDefaultEl.checked,
+          autoAlignDefault: autoAlignDefaultEl.checked,
+          autoFlattenDefault: autoFlattenDefaultEl.checked,
         })
       );
     } catch {
@@ -116,6 +122,8 @@
       jpegQuality: Number(jpegQualityEl.value),
       filenamePattern: filenamePatternEl.value.trim() || "{date}_{vendor}_{total}",
       autoCropDefault: autoCropDefaultEl.checked,
+      autoAlignDefault: autoAlignDefaultEl.checked,
+      autoFlattenDefault: autoFlattenDefaultEl.checked,
     };
   }
 
@@ -436,12 +444,21 @@
     queuedFiles.push(...incoming);
     renderQueue();
 
-    if (autoCropDefaultEl.checked) {
+    if (autoCropDefaultEl.checked || autoAlignDefaultEl.checked || autoFlattenDefaultEl.checked) {
       for (const file of incoming) {
         try {
           const img = await loadImageFromFile(file);
-          const bounds = detectReceiptBounds(img);
-          cropMap.set(file, { ...bounds, angle: 0, flatten: false });
+          const angle = autoAlignDefaultEl.checked
+            ? detectSkewAngle(img, { top: 0, bottom: 0, left: 0, right: 0 })
+            : 0;
+          const bounds = autoCropDefaultEl.checked
+            ? detectReceiptBounds(img, angle)
+            : { top: 0, bottom: 0, left: 0, right: 0 };
+          cropMap.set(file, {
+            ...bounds,
+            angle,
+            flatten: autoFlattenDefaultEl.checked,
+          });
         } catch {
           // ignore unreadable image
         }
@@ -612,7 +629,7 @@
     renderResults();
   });
 
-  [pdfModeEl, colorModeEl, ocrEngineEl, filenamePatternEl, autoCropDefaultEl].forEach((el) => {
+  [pdfModeEl, colorModeEl, ocrEngineEl, filenamePatternEl, autoCropDefaultEl, autoAlignDefaultEl, autoFlattenDefaultEl].forEach((el) => {
     el.addEventListener("change", saveSettings);
   });
   function syncPresetChips() {
