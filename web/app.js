@@ -115,15 +115,24 @@
     });
   }
 
+  const MAX_CANVAS_DIM = 2400;
+
+  function _fitDimensions(w, h, maxDim = MAX_CANVAS_DIM) {
+    if (w <= maxDim && h <= maxDim) return { width: w, height: h };
+    const ratio = Math.min(maxDim / w, maxDim / h);
+    return { width: Math.round(w * ratio), height: Math.round(h * ratio) };
+  }
+
   async function compressImage(img, config) {
+    const { width, height } = _fitDimensions(img.naturalWidth, img.naturalHeight);
     const canvas = document.createElement("canvas");
-    canvas.width = img.naturalWidth;
-    canvas.height = img.naturalHeight;
+    canvas.width = width;
+    canvas.height = height;
     const ctx = canvas.getContext("2d");
-    ctx.drawImage(img, 0, 0);
+    ctx.drawImage(img, 0, 0, width, height);
 
     if (config.colorMode === "grayscale" || config.colorMode === "black_and_white") {
-      const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const imageData = ctx.getImageData(0, 0, width, height);
       const data = imageData.data;
       for (let i = 0; i < data.length; i += 4) {
         const lum = Math.round(0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]);
@@ -139,13 +148,11 @@
     const quality = config.colorMode === "black_and_white" ? undefined : config.jpegQuality / 100;
 
     const blob = await new Promise((resolve) => canvas.toBlob(resolve, mime, quality));
+    canvas.width = 0;
+    canvas.height = 0;
+    if (!blob) throw new Error("Canvas export failed (try a smaller image).");
     const bytes = new Uint8Array(await blob.arrayBuffer());
-    return {
-      bytes,
-      mime,
-      width: canvas.width,
-      height: canvas.height,
-    };
+    return { bytes, mime, width, height };
   }
 
   // ── PDF generation (pdf-lib) ───────────────────────────────────────
@@ -273,12 +280,13 @@
   }
 
   function buildOcrCanvas(img) {
+    const { width, height } = _fitDimensions(img.naturalWidth, img.naturalHeight);
     const canvas = document.createElement("canvas");
-    canvas.width = img.naturalWidth;
-    canvas.height = img.naturalHeight;
+    canvas.width = width;
+    canvas.height = height;
     const ctx = canvas.getContext("2d");
-    ctx.drawImage(img, 0, 0);
-    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, width, height);
+    const imageData = ctx.getImageData(0, 0, width, height);
     const data = imageData.data;
     for (let i = 0; i < data.length; i += 4) {
       const lum = Math.round(0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]);

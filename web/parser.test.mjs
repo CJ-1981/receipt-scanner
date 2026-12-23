@@ -24,6 +24,10 @@ describe("extractDate", () => {
     assert.equal(extractDate("Rech.Nr. 4572 30.07. 2007/ 13:29: 17"), "2007-07-30");
   });
 
+  it("parses ISO YYYY-MM-DD", () => {
+    assert.equal(extractDate("Date: 2026-12-13"), "2026-12-13");
+  });
+
   it("parses DD-MM-YY", () => {
     assert.equal(extractDate("Date 05-08-24"), "2024-08-05");
   });
@@ -58,6 +62,21 @@ describe("extractTotal", () => {
   it("handles zu zahlen and Bar", () => {
     assert.equal(extractTotal("zu zahlen: EUR 8,20"), "8.20");
     assert.equal(extractTotal("Bar 15,00"), "15.00");
+  });
+
+  it("ignores Zwischensumme and SUBTOTAL", () => {
+    assert.equal(extractTotal("Zwischensumme: 10,00\nPfand: 0,25\nGESAMT: 10,25"), "10.25");
+    assert.equal(extractTotal("SUBTOTAL: 10.00\nTAX: 1.00\nTOTAL: 11.00"), "11.00");
+  });
+
+  it("handles thousands separators", () => {
+    assert.equal(extractTotal("GESAMT: 1.234,56"), "1234.56");
+    assert.equal(extractTotal("TOTAL: 1,234.56"), "1234.56");
+  });
+
+  it("handles CHF and USD totals", () => {
+    assert.equal(extractTotal("TOTAL CHF 24.50"), "24.50");
+    assert.equal(extractTotal("TOTAL: $19.99"), "19.99");
   });
 
   it("returns null when no total keyword matches", () => {

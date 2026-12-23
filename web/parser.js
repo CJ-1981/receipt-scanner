@@ -13,36 +13,43 @@
     "commerzbank", "sparkasse", "volksbank", "deutsche bank", "postbank",
   ].sort((a, b) => b.length - a.length);
 
-  // Ported from pipeline.py (+ allow OCR whitespace around separators like "30.07. 2007")
+  // Supports ISO YYYY-MM-DD, DD.MM.YYYY, DD/MM/YYYY, DD-MM-YY (+ OCR space after separator)
   const DATE_PATTERNS = [
-    /(\d{2})\s*[./\-]\s*(\d{2})\s*[./\-]\s*(\d{4})/g,
-    /(\d{2})\s*[./\-]\s*(\d{2})\s*[./\-]\s*(\d{2})/g,
+    /(?<!\d)(\d{4})[./\-](\d{2})[./\-](\d{2})(?!\d)/g,
+    /(?<!\d)(\d{2})\s*[./\-]\s*(\d{2})\s*[./\-]\s*(\d{4})(?!\d)/g,
+    /(?<!\d)(\d{2})\s*[./\-]\s*(\d{2})\s*[./\-]\s*(\d{2})(?!\d)/g,
   ];
 
-  // Supports optional ":", "€", "EUR", and extra whitespace (e.g. "Summe:   EUR   30,50")
+  // Word boundaries exclude "Zwischensumme" / "SUBTOTAL"; supports thousands separators (1.234,56 / 1,234.56)
   const TOTAL_PATTERNS = [
-    /(?:GESAMT|SUMME|BETRAG|TOTAL|Endbetrag)\s*:?\s*(?:€|EUR)?\s*(\d+[,.]\d{2})/i,
-    /(?:zu\s+zahlen|Bar)\s*:?\s*(?:€|EUR)?\s*(\d+[,.]\d{2})/i,
+    /\b(?:GESAMT|SUMME|BETRAG|TOTAL|Endbetrag)\s*:?\s*(?:€|EUR|CHF|Fr\.?|USD|\$)?\s*(\d{1,3}(?:[.,]\d{3})*[.,]\d{2}|\d+[.,]\d{2})/i,
+    /\b(?:zu\s+zahlen|Bar)\s*:?\s*(?:€|EUR|CHF|Fr\.?|USD|\$)?\s*(\d{1,3}(?:[.,]\d{3})*[.,]\d{2}|\d+[.,]\d{2})/i,
   ];
 
   function extractDate(text) {
     if (!text) return null;
-    for (const pat of DATE_PATTERNS) {
+    for (let pIdx = 0; pIdx < DATE_PATTERNS.length; pIdx++) {
+      const pat = DATE_PATTERNS[pIdx];
       pat.lastIndex = 0;
       let m;
       while ((m = pat.exec(text)) !== null) {
-        const day = Number(m[1]);
-        const month = Number(m[2]);
-        let year = m[3];
-        if (year.length === 2) year = "20" + year;
+        let day, month, year;
+        if (pIdx === 0) {
+          year = m[1];
+          month = m[2];
+          day = m[3];
+        } else {
+          day = m[1];
+          month = m[2];
+          year = m[3];
+          if (year.length === 2) year = "20" + year;
+        }
         const y = Number(year);
-        const dt = new Date(y, month - 1, day);
-        if (
-          dt.getFullYear() === y &&
-          dt.getMonth() === month - 1 &&
-          dt.getDate() === day
-        ) {
-          return `${year}-${m[2]}-${m[1]}`;
+        const mo = Number(month);
+        const d = Number(day);
+        const dt = new Date(y, mo - 1, d);
+        if (dt.getFullYear() === y && dt.getMonth() === mo - 1 && dt.getDate() === d) {
+          return `${year}-${month}-${day}`;
         }
       }
     }
@@ -86,11 +93,24 @@
     return "Receipt";
   }
 
+  function _normalizeAmount(raw) {
+    const cleaned = raw.trim();
+    const lastDot = cleaned.lastIndexOf(".");
+    const lastComma = cleaned.lastIndexOf(",");
+    if (lastDot !== -1 && lastComma !== -1) {
+      if (lastComma > lastDot) {
+        return cleaned.replaceAll(".", "").replace(",", ".");
+      }
+      return cleaned.replaceAll(",", "");
+    }
+    return cleaned.replace(",", ".");
+  }
+
   function extractTotal(text) {
     if (!text) return null;
     for (const pat of TOTAL_PATTERNS) {
       const m = text.match(pat);
-      if (m) return m[1].replace(",", ".");
+      if (m) return _normalizeAmount(m[1]);
     }
     return null;
   }
